@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Crypto pet",
+    "description": "A DSH desktop pet forked from dsh-pet: 100+ transparent animations, multiple pets at once, an optional always-on-top desktop window, idle chatter, chat, and balance display. Enable it to get the pet in the top-right corner of the page and a tray toggle for the desktop window; disable it to remove the windows, notifications, and its /dsh-crypto-pet routes. Chat and balance requests go to the model and balance providers you configure; weather uses your egress IP and Open-Meteo."
+  }
+}

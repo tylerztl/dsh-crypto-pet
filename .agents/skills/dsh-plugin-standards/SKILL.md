@@ -1,10 +1,10 @@
 ---
 name: dsh-plugin-standards
-description: "编写、修改或评审 DSH 插件时的代码规范：统一插件类型、包清单、目录与文件、命名、类型与接口、配置与状态、测试与发布方式。"
-whenToUse: "新建 DSH 插件包、编写或修改 host/client 插件代码、拆分文件或新增接口、补测试、发布前自查时使用。"
+description: '编写、修改或评审 DSH 插件时的代码规范：统一插件类型、包清单、目录与文件、命名、类型与接口、配置与状态、测试与发布方式。'
+whenToUse: '新建 DSH 插件包、编写或修改 host/client 插件代码、拆分文件或新增接口、补测试、发布前自查时使用。'
 metadata:
-  language: "zh"
-  category: "development"
+  language: 'zh'
+  category: 'development'
 disable-model-invocation: false
 user-invocable: true
 ---
@@ -21,16 +21,16 @@ user-invocable: true
 
 写第一行代码前，先确认属于哪一类；类型决定入口、清单字段与生命周期。
 
-| 类型 | 特征 | 入口 |
-|---|---|---|
-| A 函数式 host | 只注册服务/监听/路由 | 命名导出 `name`/`inject`/`Config`/`apply` |
+| 类型          | 特征                     | 入口                                                               |
+| ------------- | ------------------------ | ------------------------------------------------------------------ |
+| A 函数式 host | 只注册服务/监听/路由     | 命名导出 `name`/`inject`/`Config`/`apply`                          |
 | B 服务式 host | 对外提供一个 Cordis 服务 | `class X extends Service` + `static Config` + `super(ctx, 'name')` |
-| C 工具 | 给模型注册工具 | `ctx.tools.register(defineTool({...}))` |
-| D 投影 | 从会话事件折叠状态 | `ctx.sessionProjections.register({...})` |
-| E 客户端 UI | 有浏览器渲染 | host 侧空 `apply()` + `lib/client.js` + `dsh.client` |
-| F bundle | 只组合其他插件 | `lib/index.js` + `cordis.patch.yml` + `dsh.bundle.patch` |
-| G 纯再导出 | 只导出类型或转调 | 只 re-export，不写逻辑 |
-| H 元数据 | 只有 locale/icon | `locale/*.json` + `icon` |
+| C 工具        | 给模型注册工具           | `ctx.tools.register(defineTool({...}))`                            |
+| D 投影        | 从会话事件折叠状态       | `ctx.sessionProjections.register({...})`                           |
+| E 客户端 UI   | 有浏览器渲染             | host 侧空 `apply()` + `lib/client.js` + `dsh.client`               |
+| F bundle      | 只组合其他插件           | `lib/index.js` + `cordis.patch.yml` + `dsh.bundle.patch`           |
+| G 纯再导出    | 只导出类型或转调         | 只 re-export，不写逻辑                                             |
+| H 元数据      | 只有 locale/icon         | `locale/*.json` + `icon`                                           |
 
 判定顺序：有 UI → E；只组合 → F；给模型用 → C；维护派生状态 → D；对外提供服务 → B；其余 → A。
 
@@ -70,11 +70,11 @@ user-invocable: true
 
 依赖三分：
 
-| 位置 | 放什么 | 版本 |
-|---|---|---|
-| `dependencies` | 运行时真正 import、宿主不提供的包 | 精确 |
-| `peerDependencies` | 宿主提供、不能打包的包；通常只有 `@deepseek-ai/cordis` | 精确或 `~` |
-| `devDependencies` | 其余全部：peer 包、类型包、测试库、react | 与 release 精确一致 |
+| 位置               | 放什么                                                 | 版本                |
+| ------------------ | ------------------------------------------------------ | ------------------- |
+| `dependencies`     | 运行时真正 import、宿主不提供的包                      | 精确                |
+| `peerDependencies` | 宿主提供、不能打包的包；通常只有 `@deepseek-ai/cordis` | 精确或 `~`          |
+| `devDependencies`  | 其余全部：peer 包、类型包、测试库、react               | 与 release 精确一致 |
 
 凡写进 `dsh.client.inject` 的包，必须同时列进 `devDependencies`，否则拿不到类型。
 
@@ -110,14 +110,14 @@ src/
 
 文件规模（有效行，去空行与注释）：
 
-| 类型 | 软上限 | 硬上限 |
-|---|---|---|
-| 普通模块 | 200 | 300 |
-| 含 IO/路由聚合 | 300 | 400 |
-| React 组件文件 | 200 | 250 |
-| 入口/装配 | 120 | 150 |
-| 类型文件 | 150 | 200 |
-| 测试文件 | 400 | 600 |
+| 类型           | 软上限 | 硬上限 |
+| -------------- | ------ | ------ |
+| 普通模块       | 200    | 300    |
+| 含 IO/路由聚合 | 300    | 400    |
+| React 组件文件 | 200    | 250    |
+| 入口/装配      | 120    | 150    |
+| 类型文件       | 150    | 200    |
+| 测试文件       | 400    | 600    |
 
 - 超限时按**变化原因**拆，不按行数切：同一资源、同一状态所有者、同一生命周期放一起。
 - 行数与变化原因冲突时，**变化原因优先**：确实没有独立变化原因的就不切，在提交信息里写明“超限但没有独立变化原因，暂不拆”。判断标准是“以后改一个需求，还会不会同时动这两处”，不是“行数有没有回到表内”。
@@ -131,10 +131,10 @@ src/
 README 必须有源码地图：
 
 ```md
-| 文件 | 职责 |
-|---|---|
+| 文件           | 职责                              |
+| -------------- | --------------------------------- |
 | `src/index.ts` | 插件入口：Config schema、工具注册 |
-| `src/types.ts` | 投影键与载荷类型的唯一归属地 |
+| `src/types.ts` | 投影键与载荷类型的唯一归属地      |
 ```
 
 ### 目录细化
@@ -147,11 +147,11 @@ README 必须有源码地图：
 4. 组内 ≤30 个文件（与单目录上限同口径），且不会继续膨胀；
 5. 跨组引用主要经过出口。
 
-| 单目录文件数（含测试） | 建议 |
-|---|---|
-| ≤20 | 保持扁平 |
-| 20–30 | 先合并同类、删无用文件，再考虑分 |
-| >30 | 必须按领域分 |
+| 单目录文件数（含测试） | 建议                             |
+| ---------------------- | -------------------------------- |
+| ≤20                    | 保持扁平                         |
+| 20–30                  | 先合并同类、删无用文件，再考虑分 |
+| >30                    | 必须按领域分                     |
 
 - 子目录 ≥3 个文件才建。
 - `index.ts` 出口按需建：跨组引用 ≥2 处、或有稳定的对外面时才建；只有 1–2 处引用时直接相对导入。出口解决的是“散落的深路径”，不是“目录必须长得一样”——没有第二个消费方时，加一层只是多一跳。
@@ -162,11 +162,11 @@ README 必须有源码地图：
 
 拆分或替换旧文件时，旧文件只有三种去向：
 
-| 旧文件身份 | 去向 | 保留多久 |
-|---|---|---|
-| 包入口 | 薄壳：只 re-export 与装配，≤50 行 | 永久 |
+| 旧文件身份      | 去向                                                      | 保留多久   |
+| --------------- | --------------------------------------------------------- | ---------- |
+| 包入口          | 薄壳：只 re-export 与装配，≤50 行                         | 永久       |
 | 被其他包 import | 兼容层：只 re-export，标 `@deprecated 替代路径与删除版本` | 一个 minor |
-| 仅本包内部使用 | 删除 | 立即 |
+| 仅本包内部使用  | 删除                                                      | 立即       |
 
 - 禁止 `legacy/`、`old/`、`archive/`、`backup/` 目录；禁止 `_v2`/`_new` 并行实现；禁止注释掉的旧代码。
 - 删除前确认：引用清零、类型检查通过、测试绿、README 源码地图已更新。
@@ -215,7 +215,9 @@ export class WebServer extends Service {
 }
 
 declare module '@deepseek-ai/cordis' {
-  interface Context { webServer: WebServer; }
+  interface Context {
+    webServer: WebServer;
+  }
 }
 ```
 
@@ -249,10 +251,10 @@ export function apply(ctx: ClientContext): void { /* ctx.slots.register(...) */ 
 
 Loader 的 `unwrapExports` 只要发现 `default` 就取 default，命名导出被静默忽略：
 
-| 形态 | 写法 | 后果 |
-|---|---|---|
-| 函数式 | 只用命名导出，**不要 default** | 有 default 则 `inject` 丢失 |
-| 类式 | `export { Klass, Klass as default }`，`inject`/`name` 写成**静态成员** | 命名 `inject` 不生效 |
+| 形态   | 写法                                                                   | 后果                        |
+| ------ | ---------------------------------------------------------------------- | --------------------------- |
+| 函数式 | 只用命名导出，**不要 default**                                         | 有 default 则 `inject` 丢失 |
+| 类式   | `export { Klass, Klass as default }`，`inject`/`name` 写成**静态成员** | 命名 `inject` 不生效        |
 
 - 导出顺序按字母序：`export { Config, apply, inject, name }`。
 - 一个文件一个主导出；类型紧邻实现；测试专用导出标 `@internal` 并放文件末尾。
@@ -261,19 +263,19 @@ Loader 的 `unwrapExports` 只要发现 `default` 就取 default，命名导出�
 
 ## 6. 命名
 
-| 对象 | 规则 | 例 |
-|---|---|---|
-| 文件/目录 | kebab-case | `request-zone.ts` |
-| 组件文件 | PascalCase | `GoalBar.tsx` |
-| 变量/函数 | camelCase，动词开头 | `deriveTimeZoneContext` |
-| 常量 | UPPER_SNAKE | `MAX_WAIT_MS` |
-| 类型/接口 | PascalCase，无 `I` 前缀 | `WebRoute` |
-| 布尔 | `is/has/can/should/was` | `isLoopbackHost` |
-| 服务名 | camelCase，Context 上的键 | `webServer` |
-| 插件 name | kebab-case | `tool-todo` |
-| 事件名 | `<域>/<动作>` | `turn/start`、`llm/stream` |
-| slot 名 | 点分层级 | `conversation.input.dock` |
-| 配置字段 | camelCase，单位入名 | `compressionThresholdBytes` |
+| 对象      | 规则                      | 例                          |
+| --------- | ------------------------- | --------------------------- |
+| 文件/目录 | kebab-case                | `request-zone.ts`           |
+| 组件文件  | PascalCase                | `GoalBar.tsx`               |
+| 变量/函数 | camelCase，动词开头       | `deriveTimeZoneContext`     |
+| 常量      | UPPER_SNAKE               | `MAX_WAIT_MS`               |
+| 类型/接口 | PascalCase，无 `I` 前缀   | `WebRoute`                  |
+| 布尔      | `is/has/can/should/was`   | `isLoopbackHost`            |
+| 服务名    | camelCase，Context 上的键 | `webServer`                 |
+| 插件 name | kebab-case                | `tool-todo`                 |
+| 事件名    | `<域>/<动作>`             | `turn/start`、`llm/stream`  |
+| slot 名   | 点分层级                  | `conversation.input.dock`   |
+| 配置字段  | camelCase，单位入名       | `compressionThresholdBytes` |
 
 - 单位后缀强制：`_MS`、`_PX`、`_BYTES`、`_PERCENT`。
 - 禁止 1–2 字符标识符（`i/j` 循环、`e` catch、`t` 翻译函数例外）。
@@ -285,24 +287,24 @@ Loader 的 `unwrapExports` 只要发现 `default` 就取 default，命名导出�
 
 按角色分类，每类有自己的规则：
 
-| 种类 | 形态 | 规则 |
-|---|---|---|
-| 模块常量 | UPPER_SNAKE | 只在定义处赋值；单位入名 |
-| 共享常量 | 集中在 `constants.ts` | 一个概念一处定义；跨包用 type-only 引用 |
-| 配置值 | `config.xxx` | 只来自 schema；只读；不再兜底 |
-| 环境变量 | `DSH_<PKG>_<NAME>` | 只在 `env.ts` 读一次并解析；非法即失败 |
-| 可变状态 | camelCase | 只存在 store/闭包；不导出可变对象 |
-| 模块单例 | `xxxStore`/`xxxRegistry` | 必须可 dispose；测试可重置；初始化顺序写进模块头 |
-| 缓存 | `cache`/`byId` 后缀 | 必须有失效策略与容量上限 |
-| 计数器 | `seq`/`count`/`epoch` | 单调性写清；并发下不靠自增保证唯一 |
-| 定时器 | `*Timer`/`*Handle` | 必须可清理；`unref` 策略统一 |
-| disposer | `dispose*`/`*Off` | 必须被 `ctx.effect` 收集，禁止丢弃返回值 |
-| 资源句柄 | `child`/`stream`/`fd`/`server` | 单一所有者；关闭顺序写进模块头 |
-| 哨兵 | 禁魔法字符串 | 缺失用 `undefined`，无值用 `null`，不让一个值兼表两义 |
-| 凭据 | `*Key`/`*Token`/`*Secret` | 只驻内存；禁日志；错误只回分类文案 |
-| 路径 | `*Path`/`*Dir` | 内部用绝对路径；拼接后校验前缀 |
-| 标识符串 | 常量导出 | route/service/slot/event 名禁止字面量散落 |
-| 时间/随机 | `now`/`rng` 参数 | 纯函数不读时钟；随机可注入 |
+| 种类      | 形态                           | 规则                                                  |
+| --------- | ------------------------------ | ----------------------------------------------------- |
+| 模块常量  | UPPER_SNAKE                    | 只在定义处赋值；单位入名                              |
+| 共享常量  | 集中在 `constants.ts`          | 一个概念一处定义；跨包用 type-only 引用               |
+| 配置值    | `config.xxx`                   | 只来自 schema；只读；不再兜底                         |
+| 环境变量  | `DSH_<PKG>_<NAME>`             | 只在 `env.ts` 读一次并解析；非法即失败                |
+| 可变状态  | camelCase                      | 只存在 store/闭包；不导出可变对象                     |
+| 模块单例  | `xxxStore`/`xxxRegistry`       | 必须可 dispose；测试可重置；初始化顺序写进模块头      |
+| 缓存      | `cache`/`byId` 后缀            | 必须有失效策略与容量上限                              |
+| 计数器    | `seq`/`count`/`epoch`          | 单调性写清；并发下不靠自增保证唯一                    |
+| 定时器    | `*Timer`/`*Handle`             | 必须可清理；`unref` 策略统一                          |
+| disposer  | `dispose*`/`*Off`              | 必须被 `ctx.effect` 收集，禁止丢弃返回值              |
+| 资源句柄  | `child`/`stream`/`fd`/`server` | 单一所有者；关闭顺序写进模块头                        |
+| 哨兵      | 禁魔法字符串                   | 缺失用 `undefined`，无值用 `null`，不让一个值兼表两义 |
+| 凭据      | `*Key`/`*Token`/`*Secret`      | 只驻内存；禁日志；错误只回分类文案                    |
+| 路径      | `*Path`/`*Dir`                 | 内部用绝对路径；拼接后校验前缀                        |
+| 标识符串  | 常量导出                       | route/service/slot/event 名禁止字面量散落             |
+| 时间/随机 | `now`/`rng` 参数               | 纯函数不读时钟；随机可注入                            |
 
 位置规则：模块常量在 import 之后、类型之前；局部变量距首次使用 ≤10 行；循环不变量提到循环外；同一语义只声明一次。
 
@@ -325,12 +327,12 @@ Loader 的 `unwrapExports` 只要发现 `default` 就取 default，命名导出�
 
 接口分层与稳定性：
 
-| 层 | 内容 | 承诺 |
-|---|---|---|
-| 包导出面 | `exports` 的 `.`/`./client` | semver 约束 |
-| 插件接口 | `name/inject/Config/apply` | Loader 契约 |
+| 层       | 内容                          | 承诺             |
+| -------- | ----------------------------- | ---------------- |
+| 包导出面 | `exports` 的 `.`/`./client`   | semver 约束      |
+| 插件接口 | `name/inject/Config/apply`    | Loader 契约      |
 | 服务接口 | `Service` 类 + `Context` 增强 | 跨插件运行时契约 |
-| 跨包类型 | `declare module` 合并 | 编译期契约 |
+| 跨包类型 | `declare module` 合并         | 编译期契约       |
 
 - 事件声明写清 `@mode emit`/`@mode waterfall`/`@mode serial`，载荷必须是可序列化判别联合。
 - 注册类接口一律 `register(def) => disposer`：id 唯一、内置优先、重复注册抛错、注销只删自己那一次。
@@ -341,18 +343,18 @@ Loader 的 `unwrapExports` 只要发现 `default` 就取 default，命名导出�
 
 ### 9.1 规模与复杂度
 
-| 对象 | 上限 |
-|---|---|
-| 普通函数 | 40 行 |
-| 导出 API 函数 | 60 行 |
-| `apply` | 60 行 |
-| React 组件（展示） | 150 行 |
-| React 组件（实时：rAF / 指针 / 状态机） | 面板部分 150 行，驱动必须外置 |
-| 自定义 hook | 80 行 |
-| 类 | 200 行；方法 30 行；公开方法 10 个 |
-| 参数 | 4（超过改对象） |
-| 嵌套 | 3 |
-| 圈复杂度 | 10 |
+| 对象                                    | 上限                               |
+| --------------------------------------- | ---------------------------------- |
+| 普通函数                                | 40 行                              |
+| 导出 API 函数                           | 60 行                              |
+| `apply`                                 | 60 行                              |
+| React 组件（展示）                      | 150 行                             |
+| React 组件（实时：rAF / 指针 / 状态机） | 面板部分 150 行，驱动必须外置      |
+| 自定义 hook                             | 80 行                              |
+| 类                                      | 200 行；方法 30 行；公开方法 10 个 |
+| 参数                                    | 4（超过改对象）                    |
+| 嵌套                                    | 3                                  |
+| 圈复杂度                                | 10                                 |
 
 - 一个函数只做一层抽象：不混“决策 + IO + 格式化”。
 - 布尔参数 ≥2 个、参数 >4 个，改选项对象或拆函数。
@@ -384,12 +386,12 @@ DSH 的写法是“解析一次，之后信任”：
 
 按能力缝分四层，不照搬 controller / service / mapper：
 
-| 层 | 形态 | 只做 | 禁止 |
-|---|---|---|---|
-| 入口 carrier | 路由 handler、slot 组件、tool `execute`、CLI 命令 | 解析输入、调服务、写响应/渲染 | 业务规则、直接读介质 |
-| 服务编排 service | `Service` 子类、registry | 注册、路由、生命周期、事务边界 | 纯计算、文案拼接 |
-| 领域 domain | 纯 fold、parse、format、policy | 规则、换算、状态转移 | IO、时钟、随机、DOM |
-| 介质适配 adapter | storage backend、LLM adapter、HTTP client、bridge | 序列化、持久化、协议 | 业务判断 |
+| 层               | 形态                                              | 只做                           | 禁止                 |
+| ---------------- | ------------------------------------------------- | ------------------------------ | -------------------- |
+| 入口 carrier     | 路由 handler、slot 组件、tool `execute`、CLI 命令 | 解析输入、调服务、写响应/渲染  | 业务规则、直接读介质 |
+| 服务编排 service | `Service` 子类、registry                          | 注册、路由、生命周期、事务边界 | 纯计算、文案拼接     |
+| 领域 domain      | 纯 fold、parse、format、policy                    | 规则、换算、状态转移           | IO、时钟、随机、DOM  |
+| 介质适配 adapter | storage backend、LLM adapter、HTTP client、bridge | 序列化、持久化、协议           | 业务判断             |
 
 - 依赖单向：carrier → service → domain；adapter 由 service 调用；domain 不依赖任何层。
 - 按需分层：小插件不强行四层，但 **domain 不得依赖 carrier**。
@@ -414,14 +416,14 @@ DSH 的写法是“解析一次，之后信任”：
 
 rAF 循环、指针状态机、定时器泵这类实时设施共用一套骨架，按这张表走，不要在同一仓库里各自发明：
 
-| 要素 | 做法 | 为什么 |
-|---|---|---|
-| 帧句柄 | 驱动内部持有 `frame: number \| null` | 必须跨渲染存活；放组件里，重渲染后就失去了取消能力 |
-| 世代号 | 起跑/停止时 `token++`，帧首 `if (token !== own) return` | 迟到的帧自弃，旧循环不会改到新状态 |
-| 实例 | 组件里 `xxxRef.current ??= createXxx({...})` | 每渲染重建会丢句柄；只建一次，则依赖必须全走 getter |
-| 依赖 | 全部 getter（`box()`/`physics()`/`viewport()`），不传快照 | 驱动活过多次渲染，快照会陈旧 |
-| 停止 | `stop()` 取消帧、清句柄、清派生状态；要停谁由调用方决定 | 一条驱动只管自己，不 import 兄弟驱动 |
-| 写入 | 帧内同步写 DOM 与实时值，落定才提交框架状态 | 把写入推迟到回调里，重渲染会读到旧值，只在特定渲染节奏下暴露 |
+| 要素   | 做法                                                      | 为什么                                                       |
+| ------ | --------------------------------------------------------- | ------------------------------------------------------------ |
+| 帧句柄 | 驱动内部持有 `frame: number \| null`                      | 必须跨渲染存活；放组件里，重渲染后就失去了取消能力           |
+| 世代号 | 起跑/停止时 `token++`，帧首 `if (token !== own) return`   | 迟到的帧自弃，旧循环不会改到新状态                           |
+| 实例   | 组件里 `xxxRef.current ??= createXxx({...})`              | 每渲染重建会丢句柄；只建一次，则依赖必须全走 getter          |
+| 依赖   | 全部 getter（`box()`/`physics()`/`viewport()`），不传快照 | 驱动活过多次渲染，快照会陈旧                                 |
+| 停止   | `stop()` 取消帧、清句柄、清派生状态；要停谁由调用方决定   | 一条驱动只管自己，不 import 兄弟驱动                         |
+| 写入   | 帧内同步写 DOM 与实时值，落定才提交框架状态               | 把写入推迟到回调里，重渲染会读到旧值，只在特定渲染节奏下暴露 |
 
 组件侧只留三件事：把 getter 束装配起来、把驱动方法接到视图、在卸载时 stop。
 
@@ -496,11 +498,11 @@ export function createXxx(rt: XxxRuntime) {
 
 错误分三类：
 
-| 类型 | 例 | 处理 |
-|---|---|---|
-| 用户错误 | 参数非法、配置非法 | 4xx / 明确文案；不记 error |
-| 系统错误 | IO、网络、超时 | 5xx / 归一化 code；记 warn/error；可重试 |
-| 依赖错误 | 服务缺失、凭证缺失 | 降级或明确不可用；严禁冒充成功 |
+| 类型     | 例                 | 处理                                     |
+| -------- | ------------------ | ---------------------------------------- |
+| 用户错误 | 参数非法、配置非法 | 4xx / 明确文案；不记 error               |
+| 系统错误 | IO、网络、超时     | 5xx / 归一化 code；记 warn/error；可重试 |
+| 依赖错误 | 服务缺失、凭证缺失 | 降级或明确不可用；严禁冒充成功           |
 
 - 抛错带 `cause`：`throw new TypeError(msg, { cause })`。
 - 错误信息写“期望什么、收到什么”，不写“出错了”。
@@ -553,12 +555,12 @@ export function createXxx(rt: XxxRuntime) {
 
 ### 16.1 测试类型
 
-| 类型 | 测什么 | 放哪 | 占比 |
-|---|---|---|---|
-| 单元 | 纯函数：parse / format / 换算 / 状态转移 | 与被测同目录 | ~70% |
-| 契约 | 插件注册了什么、清理了什么 | 与被测同目录 | ~20% |
-| 集成 | 组件 + slot + locale 的组合行为 | `tests/integration/` | 少量 |
-| 端到端 | 启动、路由、失败矩阵 | `tests/*.expected.e2e.ts` | ~10% |
+| 类型   | 测什么                                   | 放哪                      | 占比 |
+| ------ | ---------------------------------------- | ------------------------- | ---- |
+| 单元   | 纯函数：parse / format / 换算 / 状态转移 | 与被测同目录              | ~70% |
+| 契约   | 插件注册了什么、清理了什么               | 与被测同目录              | ~20% |
+| 集成   | 组件 + slot + locale 的组合行为          | `tests/integration/`      | 少量 |
+| 端到端 | 启动、路由、失败矩阵                     | `tests/*.expected.e2e.ts` | ~10% |
 
 - 组件测试用真实渲染，不用大快照。
 - 需要 HTTP 的测试用可控替身：本机 stub、`nock`/`msw`、注入的 fetch 任一即可；断言请求形状、超时、重试与失败归一化，不依赖真实账号与当前时间。

@@ -1,0 +1,163 @@
+{
+  "name": "dsh-crypto-pet",
+  "version": "0.1.0",
+  "description": "基于 dsh-pet 二次开发的 DeepSeek Harness 桌宠插件：一百余个透明动画，可多开、能上桌面，可独立安装与发布。",
+  "icon": "assets/logo.png",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "desktop-pet",
+    "pet",
+    "floating-widget",
+    "web-ui",
+    "cordis",
+    "react"
+  ],
+  "homepage": "https://github.com/tylerztl/dsh-crypto-pet#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tylerztl/dsh-crypto-pet.git"
+  },
+  "bugs": {
+    "url": "https://github.com/tylerztl/dsh-crypto-pet/issues"
+  },
+  "_comment": [
+    "=============== dsh-crypto-pet 包清单说明 ===============",
+    "本项目基于 dsh-pet（https://github.com/PC2005-cloud/dsh-pet，MIT）二次开发，包名、路由、数据目录与运行标识已全部改为 dsh-crypto-pet；署名与素材授权见 NOTICE.md。",
+    "type: module —— 本包是 ESM；main: lib/index.js —— 宿主半侧入口（Cordis 插件：name/inject/apply）。",
+    "icon —— 插件管理页图标：相对 package.json 的图片路径，只认 svg/png/jpg/jpeg/webp，≤256 KiB，realpath 后必须留在包目录内。",
+    "exports['./client'] —— 浏览器半侧入口，DSH 模块系统按它提供 /plugins/dsh-crypto-pet/client.js。",
+    "exports['./locale/*.json'] —— 插件管理页标题/描述（meta.title / meta.description），按语言回退。",
+    "dsh.bundle.patch —— 声明本包是 bundle，patch 文件是 cordis.patch.yml（安装后自动进层栈）。",
+    "dsh.client —— 声明浏览器半侧的注入依赖和平台（web）。",
+    "dsh.compatibility.dshReleases —— 已实测兼容的 DSH 版本；只保最新三版，新增一版就删最旧一版。",
+    "files —— npm publish 只发这些目录/文件；实际清单由 scripts/prepare.js 收敛，两处必须一致。",
+    "scripts.build —— 构建完整产物 + files 收敛（node scripts/prepare.js）；克隆后手动跑一次。",
+    "bin.dsh-crypto-pet-standalone —— 独立模式 CLI（lib/standalone.js）：不打开 DSH 直接跑桌宠。",
+    "peerDependencies —— 运行时由宿主（DSH）提供的模块，本包不打包它们。",
+    "==============================================="
+  ],
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./client": {
+      "types": "./lib/types/client/index.d.ts",
+      "default": "./lib/client.js"
+    },
+    "./src/*": "./src/*",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "files": [
+    "lib",
+    "src",
+    "assets/webm",
+    "runtime/electron-helper",
+    "assets/fonts",
+    "assets/pic",
+    "assets/memes",
+    "assets/sound",
+    "assets/config.jsonc",
+    "assets/logo.png",
+    "assets/main-character.png",
+    "scripts/ensure-electron.mjs",
+    "cordis.patch.yml",
+    "locale",
+    "NOTICE.md"
+  ],
+  "scripts": {
+    "bundle": "tsdown",
+    "build:desktop-core": "node scripts/build-desktop-core.mjs",
+    "watch": "tsdown --watch",
+    "ensure:electron": "node scripts/ensure-electron.mjs",
+    "start:desktop": "node scripts/start-desktop.mjs",
+    "release": "node scripts/publish.mjs",
+    "build": "node scripts/prepare.js",
+    "prepack": "npm run build && npm run typecheck && npm run lint && npm run check:cycles && npm run check:runtime && npm run format:check && node scripts/prepack-check.js && npm run check:openapi",
+    "check:openapi": "node scripts/check-openapi.mjs",
+    "test": "node --experimental-strip-types --import ./scripts/test-register.mjs --test \"src/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json",
+    "types": "node scripts/gen-types.mjs",
+    "lint": "eslint .",
+    "check:cycles": "node scripts/check-import-cycles.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test:ui": "node --test scripts/tests/*.test.mjs",
+    "test:scripts": "node --test scripts/tests/autostart.test.mjs scripts/tests/flight-broadcast.test.mjs scripts/tests/linux-activate.test.mjs scripts/tests/range.test.mjs scripts/tests/user-data.test.mjs scripts/tests/x11-pointer.test.mjs scripts/tests/x11-taskbar.test.mjs",
+    "check:runtime": "eslint --config eslint.runtime.config.js runtime"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "dependencies": {
+    "@andresaya/edge-tts": "^1.9.1",
+    "@electron-internal/extract-zip": "^1.0.5",
+    "@electron/get": "^5.1.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "compatibility": {
+      "dshReleases": {
+        "0.2.3-alpha.4": "compatible",
+        "0.2.2-rc.5": "compatible"
+      }
+    },
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-connection",
+        "@deepseek-ai/dsh-client-ui-layout"
+      ],
+      "platform": "web"
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "~4.1.0",
+    "@deepseek-ai/dsh-agent-default-model": "^0.2.0-rc.1",
+    "@deepseek-ai/dsh-client-connection": "^0.2.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-primitives": "^0.2.0-rc.1",
+    "@deepseek-ai/dsh-commands": "^0.2.0-rc.1",
+    "@deepseek-ai/dsh-credentials": "^0.2.0-rc.1",
+    "@deepseek-ai/dsh-home-paths": "^0.2.0-rc.1",
+    "@deepseek-ai/dsh-host-webserver": "^0.2.0-rc.1",
+    "@deepseek-ai/dsh-llm": "^0.2.0-rc.1",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "4.1.0",
+    "@deepseek-ai/dsh-agent-default-model": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-client-connection": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-client-ui-primitives": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-commands": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-credentials": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-home-paths": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-host-webserver": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-llm": "0.2.2-rc.5",
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.2.0",
+    "@types/react": "^18.2.0",
+    "@types/react-dom": "^18.2.0",
+    "eslint": "^10.9.0",
+    "eslint-plugin-jsdoc": "^65.4.2",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "js-yaml": "^5.4.2",
+    "playwright": "1.63.0",
+    "prettier": "^3.9.6",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "rolldown": "1.0.0-beta.7",
+    "tsdown": "^0.8.0",
+    "typescript": "^5.5.0",
+    "typescript-eslint": "^8.67.0"
+  },
+  "author": "tylerztl"
+}

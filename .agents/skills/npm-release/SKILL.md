@@ -1,7 +1,7 @@
 ---
 name: npm-release
-description: dsh-pet 的发版流程：抬版本号、跑全套校验、用脚本发 npm、提交推送、按固定格式建 GitHub Release。用户要求发版时使用。
-whenToUse: 用户说「发布」「发版」「准备发布」「发布 npm」「发 Release」「出个版本」「升版本并发布」，且对象是本仓库的 dsh-pet 插件。
+description: dsh-crypto-pet 的发版流程：抬版本号、跑全套校验、用脚本发 npm、提交推送、按固定格式建 GitHub Release。用户要求发版时使用。
+whenToUse: 用户说「发布」「发版」「准备发布」「发布 npm」「发 Release」「出个版本」「升版本并发布」，且对象是本仓库的 dsh-crypto-pet 插件。
 metadata:
   language: zh
   category: ops
@@ -9,7 +9,7 @@ disable-model-invocation: true
 user-invocable: true
 ---
 
-# 发布 dsh-pet 到 npm 与 GitHub Release
+# 发布 dsh-crypto-pet 到 npm 与 GitHub Release
 
 ## 目标
 
@@ -19,9 +19,9 @@ user-invocable: true
 
 ## 前提
 
-- 插件在仓库的 `dsh-pet/` 子目录；所有 `npm run` 门禁都在 `dsh-pet/` 下执行。
-- npm 发布只经 `dsh-pet/scripts/publish.mjs`，不要直接 `npm publish`。
-- `git add` 一律在仓库根执行，路径带 `dsh-pet/` 前缀；在 `dsh-pet/` 里写 `git add INSTALL.md` 会报 pathspec 不存在。
+- 插件就是仓库根；所有 `npm run` 门禁都在仓库根执行。
+- npm 发布只经 `scripts/publish.mjs`，不要直接 `npm publish`。
+- `git add`、`git commit` 一律在仓库根执行，路径直接写文件名。
 
 ## 第一步：改版本声明
 
@@ -29,28 +29,28 @@ user-invocable: true
 
 ### 必须改的两处插件版本
 
-| 位置 | 字段 | 要求 |
-| --- | --- | --- |
-| `dsh-pet/package.json` | `version` | 发版号本体 |
-| `openapi.yaml` | `info.version` | 与 package.json 完全一致 |
+| 位置                | 字段           | 要求                     |
+| ------------------- | -------------- | ------------------------ |
+| `package.json`      | `version`      | 发版号本体               |
+| `docs/openapi.yaml` | `info.version` | 与 package.json 完全一致 |
 
 ### 一处开发环境版本
 
-`INSTALL.md` 里那一行兼容性说明（「本插件当前在 dsh **`x.y.z-rc.n`** 下开发并测试」）。写的是当前开发测试用的 DSH 版本，必须与 `dsh-pet/package.json` 的 `peerDependencies` / `devDependencies` 里 `@deepseek-ai/*` 的版本对齐；两边不一致时以依赖声明为准。
+`INSTALL.md` 里那一行兼容性说明（「本插件当前在 dsh **`x.y.z-rc.n`** 下开发并测试」）。写的是当前开发测试用的 DSH 版本，必须与 `package.json` 的 `peerDependencies` / `devDependencies` 里 `@deepseek-ai/*` 的版本对齐；两边不一致时以依赖声明为准。
 
 ### 其他相关项（按需，不要无脑改）
 
-- `dsh-pet/package.json` 的 `dsh.compatibility.dshReleases`：只保留最新三个 DSH 版本，新增一版就删最旧一版；没有新 DSH 版本就不动。
+- `package.json` 的 `dsh.compatibility.dshReleases`：只保留最新三个 DSH 版本，新增一版就删最旧一版；没有新 DSH 版本就不动。
 - `peerDependencies` / `devDependencies` 里的 `@deepseek-ai/*`：DSH 升级时才同步，且两处一起改。
-- `dsh-pet/pnpm-workspace.yaml` 的 `minimumReleaseAgeExclude`：随 DSH 版本同步。
-- `dsh-pet/pnpm-lock.yaml`：只有依赖真的变了才重新生成，版本号改动不需要动 lockfile。
-- Electron 版本：`dsh-pet/scripts/ensure-electron.mjs` 的 `VERSION` 与 `dsh-pet/electron-builder.yml` 的 `electronVersion` **必须一起改**（配置文件里写了这条约定）。只在用户明确要求升级桌面运行时的时候动。
+- `pnpm-workspace.yaml` 的 `minimumReleaseAgeExclude`：随 DSH 版本同步。
+- `pnpm-lock.yaml`：只有依赖真的变了才重新生成，版本号改动不需要动 lockfile。
+- Electron 版本：`scripts/ensure-electron.mjs` 的 `VERSION` 与 `electron-builder.yml` 的 `electronVersion` **必须一起改**（配置文件里写了这条约定）。只在用户明确要求升级桌面运行时的时候动。
 
 版本号和上面每一项改动都要在弹窗里让用户确认，确认后才落笔。
 
 ## 第二步：发布前校验
 
-在 `dsh-pet/` 下依次真跑，记录每条 exit code：
+在仓库根依次真跑，记录每条 exit code：
 
 ```bash
 npm run build
@@ -81,12 +81,12 @@ npm run test:scripts
 在仓库根执行：
 
 ```bash
-node dsh-pet/scripts/publish.mjs
+node scripts/publish.mjs
 ```
 
 脚本会自己核对 npmjs 登录、检查该版本是否已被占用、跑一遍 `prepack`（build + typecheck/lint/cycles/runtime/format + prepack-check + openapi），最后上传。
 
-- 输出 `+ dsh-pet@x.y.z` 就是发布成功。
+- 输出 `+ dsh-crypto-pet@x.y.z` 就是发布成功。
 - npm 有处理延时：刚发完 `npm view` 可能 404、`latest` 还是上一版，这属于正常，**不要重发，也不要反复轮询纠结**。显示成功就可以往下走。
 
 ## 第五步：推送
@@ -102,8 +102,8 @@ node dsh-pet/scripts/publish.mjs
 ```bash
 git rev-parse HEAD
 gh release create v{版本} \
-  --repo PC2005-cloud/dsh-pet \
-  --title 'dsh-pet v{版本}' \
+  --repo tylerztl/dsh-crypto-pet \
+  --title 'dsh-crypto-pet v{版本}' \
   --notes-file RELEASE-v{版本}.md \
   --target {完整 SHA}
 ```
@@ -127,12 +127,12 @@ gh release create v{版本} \
 ### 模板
 
 ````markdown
-# dsh-pet v{版本}
+# dsh-crypto-pet v{版本}
 
 ## 📦 安装 / 更新
 
 ```bash
-dsh plugin --profile web add dsh-pet@{版本}
+dsh plugin --profile web add dsh-crypto-pet@{版本}
 ```
 
 > 显式指定版本安装，避免本地缓存命中旧版。桌面端把 `--profile web` 换成 `--profile desktop`。
@@ -146,7 +146,7 @@ dsh plugin --profile web add dsh-pet@{版本}
 
 - **现象**：原因与现在变成什么样。（#123）
 
-**Full Changelog**: https://github.com/PC2005-cloud/dsh-pet/compare/v{上一版}...v{版本}
+**Full Changelog**: https://github.com/tylerztl/dsh-crypto-pet/compare/v{上一版}...v{版本}
 ````
 
 ### 硬性要求
@@ -156,7 +156,7 @@ dsh plugin --profile web add dsh-pet@{版本}
 - 明显的错别字与术语笔误（例如 `luinx` → Linux、「记/对话重写忆」→ 记忆与对话）可以直接改正；改含义不算改错别字，只提建议。
 - **写完把想补充或调整的点列在对话里**，正文保持原样；用户点头才动正文。已发布的 Release 发现措辞问题，同样只反馈，不偷偷改。
 - 两级结构：`## 📦 安装 / 更新` → `## ✨ 新功能` → `## 🐛 修复` → `**Full Changelog**`。`##` 下面直接平铺 bullet，**不要 `###` 子分组**，**不要兼容性小节**。
-- 标题固定 `# dsh-pet v{版本}`，Full Changelog 用「上一版...本版」的对比链接。
+- 标题固定 `# dsh-crypto-pet v{版本}`，Full Changelog 用「上一版...本版」的对比链接。
 - 每个 bullet 是「**粗体短语**：正文」，一句话只说一件事；别把四个改动塞进一句。
 - 功能条目不带 issue 号；修复条目在句末带 `（#123）`。
 - 提到附件时只说「按平台打的独立包」，不要把包名或系统名写进正文——多支持一个平台不该让旧文案过期。

@@ -1,0 +1,191 @@
+/**
+ * 插件入口：Cordis 插件，把 host 半侧的配置、路由、斜杠命令、轮询与桌面 Helper 装配到 ctx。
+ * 装配顺序不能改：`getHandlePetRoute` 惰性取用（`httpRoute` 在本函数后段才创建），`startHelper` 必须最后调用。
+ * @module dsh-crypto-pet/src/host/index
+ */
+import { join } from 'node:path';
+import { AlertStore } from './alerts.ts';
+import { createHostSetup } from './plugin/setup.ts';
+import { readAllConfig } from './config.ts';
+import { createHttpRoute, registerHttpRoute } from './plugin/http-route.ts';
+import { registerLifecycle } from './plugin/lifecycle.ts';
+import { registerChatCommand } from './plugin/command-chat.ts';
+import { registerPetCommand } from './plugin/command-pet.ts';
+import { registerLoops } from './plugin/loops.ts';
+import { registerSessionWatch } from './plugin/session-watch.ts';
+import { createDesktopHelper } from './plugin/desktop-helper.ts';
+import { createPetCatalog } from './plugin/pet-catalog.ts';
+import { createChatMemory } from './plugin/chat-memory.ts';
+import { generateChat } from './chat.ts';
+import { ensurePowerContextMemory } from './memory/powercontext.ts';
+import { createSessionNotify } from './plugin/session-notify.ts';
+import { createPetLookup } from './plugin/pet-lookup.ts';
+import { createDownloadReport } from './plugin/download-report.ts';
+import { ensureDeepseekAsrProvider } from './voice/builtin-deepseek-asr.ts';
+import { ensureDeepseekTtsProvider } from './voice/builtin-deepseek-tts.ts';
+import { ensureDshSpeechProvider } from './voice/builtin-dsh.ts';
+import { ensureEdgeProvider } from './voice/builtin-edge.ts';
+import { credentialRef } from '@deepseek-ai/dsh-credentials';
+import { createVoiceService } from './voice/speak.ts';
+import { createHearService } from './voice/hear.ts';
+import { listChatMemoryProviders } from './chat-memory-provider.ts';
+import type { PetRouteDeps } from './routes/types.ts';
+
+/** 插件行 id（与 cordis.patch.yml 一致） */
+export const name = 'pet';
+/** 需要注入的服务：webServer（路由）+ agentDefaultModel（当前服务商）+ credentials（凭证）+ llm（对话模型调用）+ commands（/pet /chat 斜杠命令）+ connection（桌面 Helper「打开 AI 设置」用的已鉴权站点 URL） */
+export const inject = ['webServer', 'agentDefaultModel', 'credentials', 'llm', 'commands', 'connection'];
+
+/** 检索查询的改写提示词：结合最近几轮还原指代，只要一条能拿去检索的查询，不要解释、不要多行。 */
+const REWRITE_QUERY_SYSTEM =
+  '把用户这句话改写成一条用于检索长期记忆的查询：结合最近几轮对话还原「它」「那个」「继续」这类指代，保留检索需要的名词与限定词，去掉寒暄、语气词与称呼，不要解释、不要引号、不要换行。只输出这条查询本身。';
+
+/** 宿主插件主体：注册 `/dsh-crypto-pet` 前缀路由与斜杠命令（/pet /chat）；ctx 暂用 any（peer 类型包本地不可解析）。 */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- DSH 注入的 ctx（webServer/locale 等 service 无静态类型）
+export function apply(ctx: any): void {
+  const setup = createHostSetup(ctx);
+  const { userRoot, log, configPaths, thumbUserRoot, memeDirsFor, standaloneAiPolicy, state, playback } = setup;
+  const downloadReport = createDownloadReport({ log });
+  const { reportDownload, stopDownloadSlotTimer } = downloadReport;
+  const petLookup = createPetLookup({ state, configPaths });
+  const { lock, sleep, sleepRefusalText } = petLookup;
+  const sessionNotify = createSessionNotify({ ctx, state });
+  const { pushNotifyFrame, lastReplyText, notifyActivityTimers, scheduleCompletionNotify } = sessionNotify;
+  const chatMemory = createChatMemory({ ctx, configPaths, log, memeDirsFor, playback, state, userRoot });
+  const { lastWhisperAt, publishWhisper, publishSleepTalk, chatWithPet, getActivePetId, setActivePetId } = chatMemory;
+
+  const petCatalog = createPetCatalog({ configPaths, getActivePetId });
+  const { effectivePetList, whisperPeriodSec, resolveActivePetId, petDisplayName } = petCatalog;
+
+  const alerts = new AlertStore({ file: join(userRoot, 'alerts.json'), log: (level, message) => log[level](message) });
+
+  const desktopHelper = createDesktopHelper({
+    ctx,
+    configPaths,
+    effectivePetList,
+    log,
+    reportDownload,
+    thumbUserRoot,
+    // 惰性取用：handlePetRoute 在下方装配，Helper 只在启动/收请求时才真正调用它
+    getHandlePetRoute: () => httpRoute.handlePetRoute,
+  });
+  const { startHelper, stopHelperAndWait, markDisposed } = desktopHelper;
+
+  // 内置语音实现与第三方走同一条注册路径：先登记，两个服务才解析得到各自的实现。
+  // 识别那侧惰性依赖宿主服务，没装语音输入插件也能登记——调用时才回 unsupported。
+  ensureEdgeProvider();
+  ensureDshSpeechProvider({ speechToText: () => setup.optionalService('speechToText') });
+  // DeepSeek 官方语音：鉴权复用 DSH 的 DEEPSEEK_API_KEY。
+  const resolveDeepseekKey = async (): Promise<string | undefined> => {
+    const resolved = await ctx.credentials.resolve(credentialRef('DEEPSEEK_API_KEY'));
+    return resolved?.value;
+  };
+  ensureDeepseekTtsProvider({ resolveKey: resolveDeepseekKey });
+  ensureDeepseekAsrProvider({ resolveKey: resolveDeepseekKey });
+
+  /** 读配置里的长期记忆段：每次现读，改完配置不必重启。 */
+  const memoryBlock = (): Record<string, unknown> => {
+    const block = readAllConfig(configPaths).main?.memory;
+    return block && typeof block === 'object' ? (block as Record<string, unknown>) : {};
+  };
+  /** 读 `memory.powercontext` 里的一项；缺段或类型不对回默认。 */
+  const powerContextField = (key: 'endpoint' | 'token'): string => {
+    const conf = memoryBlock().powercontext;
+    if (!conf || typeof conf !== 'object') return '';
+    const value = (conf as Record<string, unknown>)[key];
+    return typeof value === 'string' ? value : '';
+  };
+  // 长期记忆：PowerContext 是本机自建服务，地址与令牌来自配置。
+  // 查询优化默认关闭——指代指向的通常是刚说过的话，那些轮次本来就在对话历史里；
+  // 打开后才复用对话模型改写（空配图池加空动作名单 = 纯文本生成，不注入指令也不解析动作），并带上最近两轮。
+  ensurePowerContextMemory({
+    endpoint: () => powerContextField('endpoint'),
+    token: () => powerContextField('token'),
+    rewrite: async ({ userText, history }) => {
+      const conf = memoryBlock().powercontext;
+      const enabled = conf && typeof conf === 'object' && (conf as Record<string, unknown>).optimizeQuery === true;
+      if (!enabled) return undefined;
+      const result = await generateChat({
+        ctx,
+        system: REWRITE_QUERY_SYSTEM,
+        history,
+        userText,
+        pool: [],
+        actions: [],
+      });
+      return result.ok ? result.text : undefined;
+    },
+  });
+
+  const deps: PetRouteDeps = {
+    ...setup,
+    ...petLookup,
+    ...chatMemory,
+    ...petCatalog,
+    ...desktopHelper,
+    ...sessionNotify,
+    ctx,
+    alerts,
+    // 语音合成：缓存落 userRoot，失败只留日志，不打断宿主。
+    // 请求没带音色时用配置里的那个值——代码里没有第二份默认音色。
+    voice: createVoiceService({
+      userRoot,
+      log,
+      configuredVoice: () => {
+        const name = readAllConfig(configPaths).main?.voiceName;
+        return typeof name === 'string' && name ? name : undefined;
+      },
+    }),
+    // 语音识别：实现来自注册表；请求没带 provider 时用配置里的那个值，没有第二份默认
+    speech: createHearService({
+      configuredProvider: () => {
+        const provider = readAllConfig(configPaths).main?.speechProvider;
+        return typeof provider === 'string' && provider ? provider : undefined;
+      },
+    }),
+    // 长期记忆实现目录：设置页据此渲染下拉，配置项 memoryProvider 的取值就来自它
+    memory: { list: listChatMemoryProviders },
+  };
+  const httpRoute = createHttpRoute(deps);
+  registerHttpRoute(ctx, httpRoute.handlePetRoute);
+
+  registerSessionWatch({
+    ctx,
+    isAutomationSilent: () => readAllConfig(configPaths).main?.automationSilent === true,
+    lastReplyText,
+    notifyActivityTimers,
+    pushNotifyFrame,
+    scheduleCompletionNotify,
+  });
+
+  registerLoops({
+    ctx,
+    configPaths,
+    lastWhisperAt,
+    lock,
+    log,
+    pageVisibility: setup.pageVisibility,
+    publishWhisper,
+    publishSleepTalk,
+    sleep,
+    standaloneAiPolicy,
+    whisperPeriodSec,
+  });
+
+  registerPetCommand({ ctx, effectivePetList, petDisplayName, resolveActivePetId, setActivePetId });
+
+  registerChatCommand({ ctx, chatWithPet, log, publishWhisper, resolveActivePetId, sleep, sleepRefusalText });
+
+  registerLifecycle({
+    ctx,
+    lock,
+    markDisposed,
+    playback,
+    state,
+    stopDownloadSlotTimer,
+    stopHelperAndWait,
+  });
+
+  // 路由就绪后拉起桌面 Helper（Electron 缺失时仅告警，不影响 DSH 与浏览器 overlay）
+  startHelper();
+}
