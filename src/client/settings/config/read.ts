@@ -53,6 +53,8 @@ export interface MainConfigPatch {
   font?: FontConfig;
   /** 动作频率权重（main 条目）：缺省表示这次响应里没有可信值。 */
   animationWeights?: Weights;
+  /** 事件刷新周期（秒）：至少保留 whisper / sleepTalk，保存时整段提交。 */
+  eventsRefreshSec?: Record<string, number>;
   whisperModel?: ModelSelection;
   chatModel?: ModelSelection;
   chatMemoryRounds?: number;
@@ -126,6 +128,14 @@ export function readMainConfig(merged: MergedConfig): MainConfigPatch | null {
   }
   const weights = parseWeights(main.animationWeights);
   if (weights) patch.animationWeights = weights;
+  if (main.eventsRefreshSec && typeof main.eventsRefreshSec === 'object') {
+    const events = Object.fromEntries(
+      Object.entries(main.eventsRefreshSec).filter(
+        ([, value]) => typeof value === 'number' && Number.isFinite(value) && value > 0,
+      ),
+    ) as Record<string, number>;
+    if (Object.keys(events).length > 0) patch.eventsRefreshSec = events;
+  }
   const whisperModel = readModel(main.whisperModel);
   if (whisperModel) patch.whisperModel = whisperModel;
   const chatModel = readModel(main.chatModel);

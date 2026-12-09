@@ -83,8 +83,11 @@ async function saveUserLayer(deps: PetRouteDeps, input: RouteInput): Promise<Rou
 function syncFromDefault(deps: PetRouteDeps): RouteResult {
   const { configPaths, requestRestart, userConfigPath } = deps;
   try {
-    // 覆盖前留一份 .bak：默认配置是不可撤销的整份覆盖，至少让用户能把旧文件找回来。
-    if (existsSync(userConfigPath)) copyFileSync(userConfigPath, userConfigPath + '.bak');
+    // 覆盖前留一份带时间戳的备份：默认配置是不可撤销的整份覆盖，且不覆盖历史备份。
+    if (existsSync(userConfigPath)) {
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+      copyFileSync(userConfigPath, userConfigPath + '.' + stamp + '.bak');
+    }
     syncUserConfigFromDefault(configPaths);
   } catch (e) {
     // 默认文件缺失 / 用户目录不可写：显式失败，绝不静默留下半个配置文件

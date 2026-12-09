@@ -7,6 +7,7 @@
 import type { FunctionComponent, ReactNode } from 'react';
 import { petBridge } from '../settings/bridge.ts';
 import { flattenConfigPets, isWebVisible } from '../../shared/config.ts';
+import { isSidebarPetMode, SIDEBAR_PET_EVENT } from './overlay-mode.ts';
 import { ROUTE_PATH } from '../../shared/constants.ts';
 import { readMenuItems } from '../../shared/menu.ts';
 import {
@@ -68,6 +69,12 @@ export function createPetMulti(
     const arenaRef = useRef<{ slots: Record<string, PetCollisionSlot> }>({ slots: {} });
     // 告警未读数：头顶角标用；具体列表由面板自己打开时现拉。
     const [alertsUnread, setAlertsUnread] = useState(0);
+    const [, setOverlayTick] = useState(0);
+    useEffect(() => {
+      const refresh = () => setOverlayTick((tick) => tick + 1);
+      window.addEventListener(SIDEBAR_PET_EVENT, refresh);
+      return () => window.removeEventListener(SIDEBAR_PET_EVENT, refresh);
+    }, []);
     // 说话：容器把 pets.<id>.say 按宠物分发给对应 PetCard。
 
     // 字体族写到 documentElement：对话窗与得分弹窗挂在 body 下，继承不到宠物根容器。
@@ -157,7 +164,7 @@ export function createPetMulti(
     }, []);
 
     // overlay 只渲染 display 为 web 或 both 的宠物。
-    const visiblePets = pets.filter((p) => isWebVisible(p.display));
+    const visiblePets = pets.filter((p) => isWebVisible(p.display) || (isSidebarPetMode() && p.display === 'desktop'));
 
     // 统一轮询 /state：每个叶子 = { counter, data }，首拉只记基线，之后 counter 变化才分发。
     // 说话等命令与宠物开关无关，所以不为功能开关裁剪轮询。
@@ -329,7 +336,7 @@ export function createPetMulti(
       ? visiblePets.map((p) => {
           return h(Card, {
             key: p.id,
-            cfg: p as RuntimePet,
+            cfg: (isSidebarPetMode() ? { ...p, fixedEnabled: true } : p) as RuntimePet,
             say: sayRef.current[p.id],
             sayTick,
             animCue: animCueRef.current[p.id],

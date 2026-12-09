@@ -62,6 +62,8 @@ export interface SaveFields {
   font: FontConfig;
   /** 动作频率权重（main 条目）：三项合计 ≤ 100，随机动作是余量。 */
   animationWeights: Weights;
+  /** 事件刷新周期（秒）；缺省表示不提交，服务端保留原值。 */
+  eventsRefreshSec?: Record<string, number>;
 }
 
 /** 保存结果：调用方按 `kind` 分支，不再猜 HTTP 细节。 */
@@ -100,6 +102,7 @@ export function buildSaveBody(fields: SaveFields): Record<string, unknown> {
     chatImageLimit: fields.chatImageLimit,
     font: fields.font,
     animationWeights: fields.animationWeights,
+    ...(fields.eventsRefreshSec === undefined ? {} : { eventsRefreshSec: fields.eventsRefreshSec }),
   };
 }
 

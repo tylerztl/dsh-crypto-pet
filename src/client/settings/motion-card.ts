@@ -22,6 +22,10 @@ export interface MotionCardProps {
   defaults: Weights | null;
   /** 恢复默认：外壳先弹确认，确认后填表并立即保存。 */
   onReset: (next: Weights) => void;
+  /** 碎碎念间隔（秒），与动作频率同一张卡。 */
+  whisperInterval?: number;
+  /** 修改碎碎念间隔（秒）。 */
+  onWhisperIntervalChange?: (value: number) => void;
 }
 
 /**
@@ -78,6 +82,29 @@ export function makeMotionCard(rt: SettingsRuntime): FunctionComponent<MotionCar
           ),
         ),
         h('div', { className: 'dsh-crypto-pet-cfg__grid4', children: [...weightFields, actionField] }),
+        props.onWhisperIntervalChange === undefined
+          ? null
+          : h('div', {
+              className: 'dsh-crypto-pet-cfg__grid2',
+              children: [
+                field(
+                  t('whisperIntervalTitle'),
+                  h('input', {
+                    className: INPUT_CLASS,
+                    type: 'number',
+                    min: 1,
+                    step: 30,
+                    value: String(props.whisperInterval ?? 300),
+                    disabled: busy,
+                    onInput: (event: { currentTarget: HTMLInputElement }) => {
+                      const next = Number(event.currentTarget.value);
+                      if (Number.isFinite(next) && next > 0) props.onWhisperIntervalChange?.(next);
+                    },
+                  }),
+                  t('whisperIntervalUnit'),
+                ),
+              ],
+            }),
       ],
     });
   };

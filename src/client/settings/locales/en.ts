@@ -7,6 +7,8 @@ export const en: Record<Key, string> = {
   nav: 'Pet Config',
   groupBasic: 'Display',
   groupPreference: 'Preferences',
+  whisperIntervalTitle: 'Muttering',
+  whisperIntervalUnit: 'seconds (default 300)',
   groupAppearance: 'Voice',
   groupAi: 'Models',
   groupPhysics: 'Motion',
@@ -76,7 +78,7 @@ export const en: Record<Key, string> = {
   reloadError: 'Failed to reload config. Check the service connection.',
   sync: 'Defaults',
   confirmSync:
-    'Restore defaults? This overwrites the user config with the bundled default config (all fields + comments); current customizations are lost. The existing file is backed up as "<name>.bak" first.',
+    'Restore defaults? This overwrites the user config with the bundled default config (all fields + comments); current customizations are lost. The existing file is backed up as "<name>.<timestamp>.bak" first.',
   corruptTitle: 'User config is corrupted — not saved',
   corruptConfirm: 'Save anyway',
   corruptBody:

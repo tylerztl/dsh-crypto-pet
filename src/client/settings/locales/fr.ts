@@ -7,6 +7,8 @@ export const fr: Record<Key, string> = {
   nav: 'Configuration des compagnons',
   groupBasic: 'Affichage',
   groupPreference: 'Préférences',
+  whisperIntervalTitle: 'Murmures',
+  whisperIntervalUnit: 'secondes (300 par défaut)',
   groupAppearance: 'Voix',
   groupAi: 'Modèles',
   groupPhysics: 'Mouvement',

@@ -15,30 +15,6 @@ export interface ShortcutBinding {
   readonly modifiers: readonly string[];
 }
 
-/** 修饰键的显示名：`primary` 按平台展开。 */
-const MODIFIER_LABELS: Readonly<Record<string, string>> = {
-  alt: 'Alt',
-  control: 'Ctrl',
-  meta: 'Cmd',
-  shift: 'Shift',
-};
-
-/**
- * 把绑定转成给人看的键帽（如 `Ctrl+Shift+L`）。
- *
- * 只给菜单与设置页展示用；`primary` 在 macOS 是 Command、其余平台是 Control。
- *
- * @param binding - 已声明的绑定。
- * @returns 以 `+` 连接的键帽文案。
- */
-export function keycapOf(binding: ShortcutBinding): string {
-  const isMac = /Mac/i.test(navigator.platform || navigator.userAgent);
-  const modifiers = binding.modifiers.map((modifier) =>
-    modifier === 'primary' ? (isMac ? 'Cmd' : 'Ctrl') : (MODIFIER_LABELS[modifier] ?? modifier),
-  );
-  return [...modifiers, binding.code.replace(/^Key/, '')].join('+');
-}
-
 /** 目录里的一行：只取展示要用的两个字段。 */
 interface ShortcutCatalogRow {
   readonly id: string;

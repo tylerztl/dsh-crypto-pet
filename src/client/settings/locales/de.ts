@@ -7,6 +7,8 @@ export const de: Record<Key, string> = {
   nav: 'Desktop-Pet-Konfiguration',
   groupBasic: 'Darstellung',
   groupPreference: 'Präferenzen',
+  whisperIntervalTitle: 'Selbstgespräche',
+  whisperIntervalUnit: 'Sekunden (Standard 300)',
   groupAppearance: 'Stimme',
   groupAi: 'Modelle',
   groupPhysics: 'Bewegung',

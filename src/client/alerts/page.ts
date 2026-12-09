@@ -7,7 +7,16 @@
  * @module dsh-crypto-pet/src/client/alerts/page
  */
 import { ROUTE_PATH } from '../../shared/constants.ts';
-import { attachmentUrl, avatarUrl, fetchHistory, memeUrl, sendMessage, type ChatMessageView } from '../chat/api.ts';
+import {
+  attachmentUrl,
+  avatarUrl,
+  clearHistory,
+  fetchHistory,
+  memeUrl,
+  sendMessage,
+  type ChatMessageView,
+} from '../chat/api.ts';
+import { setSidebarPetMode } from '../pet/overlay-mode.ts';
 import { encodeImageFile } from '../../shared/chat/encode.ts';
 import { firstImageFromClipboard } from '../../shared/chat/image-pick.ts';
 import type { ChatAttachment } from '../../shared/chat/send.ts';
@@ -162,10 +171,14 @@ export function makeAlertsNavIcon(rt: { h: typeof jsx }) {
 
 /** 样式：全部走主题 token；分类色仅作图标/标签点缀。 */
 const CSS = `
-body.dcp-pet-chat .dsh-crypto-pet-root[data-corner]{position:fixed;left:calc(50% + 94px - var(--dsh-crypto-pet-size,462px)/2);bottom:170px;top:auto;right:auto}
-.dcp-page{display:flex;height:100%;min-height:0;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary)}
-.dcp-side{width:188px;flex:none;display:flex;flex-direction:column;gap:4px;padding:16px 10px;border-right:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}
-.dcp-side__brand{padding:4px 10px 14px;font-size:15px;font-weight:700;letter-spacing:.2px}
+body.dcp-pet-sidebar .dsh-crypto-pet-root[data-corner]{position:fixed;left:var(--dcp-pet-side-center,50%);transform:translateX(-50%);bottom:var(--dcp-pet-side-bottom,24px);top:auto;right:auto;}
+.dcp-page{--dcp-accent:var(--dsw-alias-brand-primary);display:flex;height:100%;min-height:0;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary)}
+.dcp-side{width:280px;flex:none;display:flex;flex-direction:column;gap:4px;padding:16px 10px;border-right:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}
+.dcp-side__newrow{flex:none;margin:0 2px 8px}
+.dcp-side__new{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;height:38px;padding:8px 12px;box-sizing:border-box;border:0.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md,10px);background:var(--dsw-alias-button-elevated-fill);color:var(--dsw-alias-label-primary);font-size:14px;font-weight:500;line-height:22px;cursor:pointer}
+.dcp-side__new:hover:not(:disabled){background:var(--dsw-alias-button-floating-hover)}
+.dcp-side__new:disabled{opacity:.5;cursor:default}
+.dcp-side__newlabel{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dcp-side__item{display:flex;align-items:center;gap:10px;border:0;background:transparent;color:var(--dsw-alias-label-secondary);padding:9px 10px;border-radius:8px;font-size:13px;cursor:pointer;text-align:left}
 .dcp-side__item:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
 .dcp-side__item.is-active{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);font-weight:650}
@@ -182,13 +195,51 @@ body.dcp-pet-chat .dsh-crypto-pet-root[data-corner]{position:fixed;left:calc(50%
 .dcp-chat__image{display:block;max-width:190px;max-height:190px;border-radius:8px;margin-bottom:4px;object-fit:contain}
 .dcp-chat__msg.is-user{background:var(--dsw-alias-bg-layer-2)}
 .dcp-chat__empty{margin:auto;color:var(--dsw-alias-label-secondary);font-size:12.5px}
-.dcp-chat__error{color:var(--dsw-alias-state-error-primary);font-size:12px;text-align:center}
+.dcp-chat__error{display:flex;align-items:flex-start;gap:8px;border:1px solid color-mix(in srgb,var(--dsw-alias-state-error-primary) 30%,transparent);border-radius:9px;background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 8%,transparent);color:var(--dsw-alias-state-error-primary);font-size:12px;padding:8px 10px}
+.dcp-chat__errortext{flex:1;min-width:0}
+.dcp-chat__errorclose{border:0;background:transparent;color:inherit;font-size:15px;line-height:1;padding:0 2px;cursor:pointer}
 .dcp-interact{display:flex;flex-direction:column;gap:14px;padding:4px 0 8px;width:min(620px,100%);margin:0 auto}
 .dcp-interact__title{margin:0;font-size:16px;font-weight:650}
-.dcp-interact__grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
-.dcp-interact__action{border:1px solid var(--dsw-alias-border-l1);border-radius:12px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);padding:16px 14px;text-align:left;font-size:13.5px;cursor:pointer;transition:border-color .15s,background-color .15s}
-.dcp-interact__action:hover{background:var(--dsw-alias-bg-layer-2)}
-.dcp-interact__action.is-active{border-color:var(--dcp-accent);background:var(--dsw-alias-bg-layer-2)}
+.dcp-interact__head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.dcp-interact__tabs{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-layer-1)}
+.dcp-interact__tab{border:0;background:transparent;color:var(--dsw-alias-label-secondary);padding:6px 16px;border-radius:8px;font-size:12.5px;cursor:pointer}
+.dcp-interact__tab:hover{color:var(--dsw-alias-label-primary)}
+.dcp-interact__tab.is-active{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);font-weight:600}
+.dcp-interact.is-meme{height:min(72vh,720px);min-height:380px;display:flex;flex-direction:column;gap:12px}
+.dcp-main.is-meme{display:flex;flex-direction:column;overflow:hidden;padding-bottom:16px}
+.dcp-main.is-meme .dcp-interact.is-meme{flex:1;height:auto;min-height:0}
+.dcp-main.is-chat{display:flex;flex-direction:column;overflow:hidden;padding-bottom:16px}
+.dcp-main.is-chat .dcp-chat{width:100%;max-width:none;flex:1;height:auto;min-height:0}
+.dcp-main.is-chat .dcp-chat__history{flex:1;min-height:0;overflow:auto;padding:2px max(0px,calc((100% - 620px)/2))}
+.dcp-main.is-chat .dcp-chat__composer{position:static;width:min(620px,100%);margin:0 auto}
+.dcp-meme-layout{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0}
+.dcp-meme-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;flex:1;min-height:0;overflow:auto;align-content:start;padding-right:4px}
+.dcp-interact__whisper{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:8px;padding:7px 16px;min-height:30px;background:var(--dsw-alias-button-info-fill,var(--dcp-accent,#4d6bfe));color:var(--dsw-alias-label-on-color,#fff);font-size:12.5px;font-weight:600;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.dcp-interact__whisper:hover:not(:disabled){background:var(--dsw-alias-button-info-hover,var(--dcp-accent,#4d6bfe))}
+.dcp-interact__whisper:disabled{opacity:.5;cursor:default}
+.dcp-interact__dock{flex:none;height:180px}
+.dcp-interact__preview{display:flex;gap:14px;height:100%;box-sizing:border-box;padding:12px;border:1px solid var(--dsw-alias-border-l1);border-radius:12px;background:var(--dsw-alias-bg-layer-1);min-width:0}
+.dcp-interact__previewimgwrap{width:140px;flex:none;border-radius:9px;background:var(--dsw-alias-bg-layer-2);display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--dsw-alias-label-secondary);font-size:12px}
+.dcp-interact__previewempty{opacity:.7}
+.dcp-interact__previewimg{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
+.dcp-interact__previewmain{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.dcp-interact__previewtext{flex:1;min-height:0;overflow:auto;font-size:13px;line-height:1.55;white-space:pre-wrap;color:var(--dsw-alias-label-primary)}
+.dcp-interact__previewactions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:none;flex-wrap:wrap}
+.dcp-interact__previewactions .dcp-interact__msg{margin-right:auto;font-size:12px;color:var(--dsw-alias-label-secondary)}
+.dcp-meme-card{display:flex;flex-direction:column;gap:6px;border:1px solid var(--dsw-alias-border-l1);border-radius:12px;background:var(--dsw-alias-bg-layer-1);padding:8px;cursor:pointer;color:var(--dsw-alias-label-primary);text-align:center}
+.dcp-meme-card:hover:not(:disabled){border-color:var(--dcp-accent);background:var(--dsw-alias-bg-layer-2)}
+.dcp-meme-card:disabled{opacity:.5;cursor:default}
+.dcp-meme-card__img{width:100%;aspect-ratio:1;object-fit:contain;border-radius:8px;background:var(--dsw-alias-bg-layer-2)}
+.dcp-meme-card__name{font-size:12px;line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.dcp-anim-sections{display:flex;flex-direction:column;gap:14px}
+.dcp-anim-section{display:flex;flex-direction:column;gap:8px}
+.dcp-anim-title{margin:0;font-size:12px;font-weight:600;color:var(--dsw-alias-label-secondary)}
+.dcp-anim-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.dcp-anim-card{border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);padding:10px 12px;text-align:left;font-size:13px;cursor:pointer}
+.dcp-anim-card:hover{background:var(--dsw-alias-bg-layer-2)}
+.dcp-anim-card:disabled{opacity:.45;cursor:default}
+.dcp-interact__empty{font-size:12.5px;color:var(--dsw-alias-label-secondary)}
+.dcp-interact__msg{font-size:12.5px;color:var(--dsw-alias-label-secondary)}
 .dcp-chat__composer{position:sticky;bottom:0;z-index:2;border:1px solid var(--dsw-alias-border-l2);border-radius:14px;background:var(--dsw-alias-bg-layer-1);padding:10px 10px 8px;display:flex;flex-direction:column;gap:8px;transition:border-color .15s;box-shadow:0 6px 20px rgba(0,0,0,.08)}
 .dcp-chat__composer:focus-within{border-color:var(--dcp-accent)}
 .dcp-chat__preview{width:64px;height:64px;border-radius:8px;object-fit:cover;border:1px solid var(--dsw-alias-border-l1);display:block}
@@ -204,39 +255,40 @@ body.dcp-pet-chat .dsh-crypto-pet-root[data-corner]{position:fixed;left:calc(50%
 .dcp-settings{width:min(860px,100%);margin:0 auto;padding-bottom:28px}
 .dcp-settings .dsh-crypto-pet-cfg-shell{max-width:860px;margin:0 auto}
 .dcp-settings .dsh-crypto-pet-cfg__actions{position:sticky;bottom:-1px;z-index:2;background:var(--dsw-alias-bg-base);padding:10px 0;border-top:1px solid var(--dsw-alias-border-l1)}
-.dcp-alerts{--dcp-accent:var(--dsw-alias-brand-primary);background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);height:100%;overflow:auto;padding:clamp(20px,5vh,56px) 16px;font:13px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
-.dcp-alerts__inner{width:min(520px,100%);margin:0 auto;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.1);overflow:hidden}
-.dcp-alerts__unread{font-size:11px;color:var(--dcp-accent);font-weight:650;white-space:nowrap}
+.dcp-alerts{--dcp-accent:var(--dsw-alias-brand-primary);background:transparent;color:var(--dsw-alias-label-primary);height:auto;overflow:visible;padding:0;font:13px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+.dcp-alerts__inner{width:min(760px,100%);margin:0 auto;background:transparent;border:0;border-radius:0;box-shadow:none}
+.dcp-alerts__unread{display:inline-flex;align-items:center;border-radius:999px;padding:2px 8px;background:color-mix(in srgb,var(--dcp-accent) 12%,transparent);color:var(--dcp-accent);font-size:11px;font-weight:650;white-space:nowrap}
 .dcp-alerts__actions{margin-left:auto;display:flex;align-items:center;gap:6px}
-.dcp-alerts__pill{border:0;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);border-radius:7px;padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.dcp-alerts__pill{border:1px solid var(--dsw-alias-border-l2);background:transparent;color:var(--dsw-alias-label-primary);border-radius:8px;padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.dcp-alerts__pill:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2)}
+.dcp-alerts__pill:disabled{opacity:.45;cursor:default}
 .dcp-alerts__pill:hover{background:var(--dsw-alias-bg-layer-1)}
 .dcp-alerts__iconbtn{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border:0;border-radius:7px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer}
 .dcp-alerts__iconbtn:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
 .dcp-alerts__confirm{display:flex;align-items:center;gap:8px;margin:0 12px 8px;padding:8px 10px;border:1px solid var(--dsw-alias-border-l1);border-radius:9px;background:var(--dsw-alias-bg-layer-1);font-size:12px}
 .dcp-alerts__confirm button{border:0;border-radius:6px;padding:3px 9px;font-size:11px;cursor:pointer;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
 .dcp-alerts__confirm button.is-danger{background:var(--dsw-alias-state-error-primary);color:#fff}
-.dcp-pet__drawer{padding:8px 0 2px}
-.dcp-pet__chips{display:flex;flex-wrap:wrap;gap:5px;max-height:160px;overflow:auto}
-.dcp-pet__chip{border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);border-radius:6px;padding:3px 8px;font-size:11.5px;cursor:pointer}
-.dcp-pet__chip:hover{border-color:var(--dcp-accent)}
-.dcp-pet__chip.is-active{border-color:var(--dcp-accent);color:var(--dcp-accent)}
-.dcp-pet__group{margin-bottom:8px}
-.dcp-pet__groupname{font-size:11px;color:var(--dsw-alias-label-secondary);margin-bottom:4px}
-.dcp-pet__empty{font-size:12px;color:var(--dsw-alias-label-secondary)}
-.dcp-alerts__sectionhead{display:flex;align-items:center;gap:8px;padding:0 14px 8px}
-.dcp-alerts__sectiontitle{margin:0;font-size:12px;font-weight:650;color:var(--dsw-alias-label-secondary);letter-spacing:.3px}
-.dcp-alerts__tabs{display:flex;gap:2px;margin:0 8px 8px;border-bottom:1px solid var(--dsw-alias-border-l1);overflow:auto}
-.dcp-alerts__tab{position:relative;border:0;background:transparent;color:var(--dsw-alias-label-secondary);font-size:12.5px;padding:8px 10px 10px;cursor:pointer;white-space:nowrap;border-radius:7px 7px 0 0}
+.dcp-alerts__sectionhead{display:flex;align-items:center;gap:8px;padding:16px 16px 10px}
+.dcp-alerts__sectiontitle{margin:0;font-size:16px;font-weight:650;color:var(--dsw-alias-label-primary)}
+.dcp-alerts__toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 12px 12px}
+.dcp-alerts__tabs{display:inline-flex;gap:2px;margin:0;padding:3px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-layer-2);overflow:auto;max-width:calc(100% - 24px)}
+.dcp-alerts__tab{position:relative;border:0;background:transparent;color:var(--dsw-alias-label-secondary);font-size:12.5px;padding:6px 12px;cursor:pointer;white-space:nowrap;border-radius:8px}
 .dcp-alerts__tab:hover{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-2)}
-.dcp-alerts__tab.is-active{color:var(--dcp-accent);font-weight:650}
-.dcp-alerts__tab.is-active::after{content:"";position:absolute;left:8px;right:8px;bottom:-1px;height:2px;background:var(--dcp-accent);border-radius:2px}
-.dcp-alerts__row{--dcp-cat:var(--dcp-accent);display:flex;gap:10px;align-items:flex-start;margin:0 10px 8px;padding:9px 10px;border:1px solid var(--dsw-alias-border-l1);border-left:3px solid var(--dcp-cat);border-radius:10px;background:transparent;cursor:default;transition:background .15s,box-shadow .15s,transform .15s}
+.dcp-alerts__tab.is-active{color:var(--dsw-alias-label-primary);font-weight:650;background:var(--dsw-alias-bg-layer-1);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.dcp-alerts__filter{border:1px solid var(--dsw-alias-border-l2);background:transparent;color:var(--dsw-alias-label-secondary);border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer;white-space:nowrap}
+.dcp-alerts__filter:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
+.dcp-alerts__filter.is-active{border-color:var(--dcp-accent);color:var(--dcp-accent);background:color-mix(in srgb,var(--dcp-accent) 8%,transparent)}
+.dcp-alerts__group{padding:6px 16px 4px;font-size:11px;font-weight:650;color:var(--dsw-alias-label-secondary);letter-spacing:.02em}
+.dcp-alerts__skeleton{padding:0 12px 12px;display:flex;flex-direction:column;gap:8px}
+.dcp-alerts__skeletonrow{height:64px;border:1px solid var(--dsw-alias-border-l1);border-radius:12px;background:linear-gradient(90deg,var(--dsw-alias-bg-layer-1),var(--dsw-alias-bg-layer-2),var(--dsw-alias-bg-layer-1));background-size:200% 100%;animation:dcp-skeleton 1.2s linear infinite}
+@keyframes dcp-skeleton{from{background-position:200% 0}to{background-position:-200% 0}}
+.dcp-alerts__row{--dcp-cat:var(--dcp-accent);display:flex;gap:12px;align-items:flex-start;margin:0 12px 8px;padding:12px;border:1px solid var(--dsw-alias-border-l1);border-left:3px solid var(--dcp-cat);border-radius:12px;background:transparent;cursor:default;transition:background .15s,box-shadow .15s,transform .15s}
 .dcp-alerts__row[data-category="system"]{--dcp-cat:var(--dsw-alias-state-idle-primary)}
 .dcp-alerts__row[data-category="market"]{--dcp-cat:var(--dsw-alias-state-warn-primary)}
 .dcp-alerts__row[data-category="product"]{--dcp-cat:var(--dcp-accent)}
 .dcp-alerts__row.is-unread{background:linear-gradient(90deg,color-mix(in srgb,var(--dcp-cat) 8%,transparent),transparent 70%)}
 .dcp-alerts__row.is-clickable{cursor:pointer}
-.dcp-alerts__row.is-clickable:hover{background:var(--dsw-alias-bg-layer-2);box-shadow:0 6px 16px rgba(0,0,0,.1);transform:translateY(-1px)}
+.dcp-alerts__row.is-clickable:hover{background:var(--dsw-alias-bg-layer-2);box-shadow:0 6px 16px rgba(0,0,0,.08);transform:translateY(-1px)}
 .dcp-alerts__dot{width:7px;height:7px;border-radius:50%;background:var(--dcp-accent);flex:none;margin-top:12px;visibility:hidden}
 .dcp-alerts__row.is-unread .dcp-alerts__dot{visibility:visible}
 .dcp-alerts__avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;margin-top:1px;background:color-mix(in srgb,var(--dcp-cat) 12%,transparent);color:var(--dcp-cat)}
@@ -245,18 +297,19 @@ body.dcp-pet-chat .dsh-crypto-pet-root[data-corner]{position:fixed;left:calc(50%
 
 .dcp-alerts__main{min-width:0;flex:1}
 .dcp-alerts__rowtitle{display:flex;align-items:baseline;gap:8px}
-.dcp-alerts__rowtitle strong{font-size:13px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dcp-alerts__rowtitle strong{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dcp-alerts__time{margin-left:auto;color:var(--dsw-alias-label-secondary);font-size:11px;white-space:nowrap;flex:none}
-.dcp-alerts__snippet{margin-top:3px;color:var(--dsw-alias-label-secondary);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dcp-alerts__snippet{margin-top:4px;color:var(--dsw-alias-label-secondary);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dcp-alerts__body{margin-top:6px;color:var(--dsw-alias-label-secondary);font-size:12px;white-space:pre-wrap}
 .dcp-alerts__tag{display:inline-flex;align-items:center;margin-top:6px;padding:2px 7px;border-radius:5px;font-size:11px;font-weight:600;background:color-mix(in srgb,var(--dcp-cat) 12%,transparent);color:var(--dcp-cat)}
 
 
 
-.dcp-alerts__chev{color:var(--dsw-alias-label-secondary);margin-top:10px;flex:none;transition:transform .15s}
+.dcp-alerts__chev{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border:0;border-radius:7px;background:transparent;color:var(--dsw-alias-label-secondary);margin-top:4px;flex:none;cursor:pointer;transition:background .15s,color .15s,transform .15s}
+.dcp-alerts__chev:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
 .dcp-alerts__chev.is-open{transform:rotate(90deg)}
 .dcp-alerts__link{margin-top:6px;border:0;background:transparent;color:var(--dcp-accent);font-size:12px;padding:0;cursor:pointer;text-align:left}
-.dcp-alerts__empty{padding:38px 12px;text-align:center;color:var(--dsw-alias-label-secondary);font-size:12.5px}
+.dcp-alerts__empty{padding:48px 16px;text-align:center;color:var(--dsw-alias-label-secondary);font-size:12.5px}
 .dcp-alerts__empty strong{display:block;color:var(--dsw-alias-label-primary);font-size:13.5px;margin-bottom:5px}
 .dcp-alerts__empty svg{opacity:.5;margin-bottom:8px}
 .dcp-alerts__error{padding:18px 12px;color:var(--dsw-alias-state-error-primary);font-size:12px}
@@ -264,10 +317,15 @@ body.dcp-pet-chat .dsh-crypto-pet-root[data-corner]{position:fixed;left:calc(50%
 @media (max-width:720px){
 .dcp-page{flex-direction:column}
 .dcp-side{width:auto;flex-direction:row;align-items:center;border-right:0;border-bottom:1px solid var(--dsw-alias-border-l1);padding:8px;overflow:auto}
-.dcp-side__brand{display:none}
+.dcp-side__newrow{flex:none;margin:0 2px 8px}
+.dcp-side__new{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;height:38px;padding:8px 12px;box-sizing:border-box;border:0.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md,10px);background:var(--dsw-alias-button-elevated-fill);color:var(--dsw-alias-label-primary);font-size:14px;font-weight:500;line-height:22px;cursor:pointer}
+.dcp-side__new:hover:not(:disabled){background:var(--dsw-alias-button-floating-hover)}
+.dcp-side__new:disabled{opacity:.5;cursor:default}
+.dcp-side__newlabel{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dcp-side__item{flex:1;justify-content:center;white-space:nowrap}
 .dcp-main{padding:14px}
-body.dcp-pet-chat .dsh-crypto-pet-root[data-corner]{left:calc(50% - var(--dsh-crypto-pet-size,462px)/2)}
+body.dcp-pet-sidebar .dsh-crypto-pet-root[data-corner]{left:var(--dcp-pet-side-center,50%);transform:translateX(-50%);bottom:var(--dcp-pet-side-bottom,24px);}
+.dcp-interact__previewimgwrap{width:100px}
 }
 `;
 
@@ -287,14 +345,15 @@ export function makeAlertsPage(rt: AlertPageRt) {
     const [items, setItems] = useState<AlertRow[] | null>(null);
     const [failed, setFailed] = useState(false);
     const [tab, setTab] = useState<Category>('all');
+    const [unreadOnly, setUnreadOnly] = useState(false);
     const [now, setNow] = useState(Date.now());
     const [confirmClear, setConfirmClear] = useState(false);
     const [expanded, setExpanded] = useState<string | null>(null);
     const [pet, setPet] = useState<Pet | null>(null);
     const [asleep, setAsleep] = useState(false);
-    const [drawer, setDrawer] = useState<'meme' | 'anim' | null>(null);
+    const [interactTab, setInteractTab] = useState<'meme' | 'anim'>('meme');
     // 页面内的四个分区：消息 / 对话 / 互动 / 设置。
-    const [view, setView] = useState<'messages' | 'chat' | 'interact' | 'settings'>('messages');
+    const [view, setView] = useState<'messages' | 'chat' | 'interact' | 'settings'>('chat');
     const [settingsDirty, setSettingsDirty] = useState(false);
     const [chatMessages, setChatMessages] = useState<ChatMessageView[]>([]);
     const [chatText, setChatText] = useState('');
@@ -302,13 +361,22 @@ export function makeAlertsPage(rt: AlertPageRt) {
     const [chatPreview, setChatPreview] = useState('');
     const [chatSending, setChatSending] = useState(false);
     const [chatError, setChatError] = useState('');
+    const [chatClearing, setChatClearing] = useState(false);
+    const [interactMessage, setInteractMessage] = useState('');
+    const [interactBusy, setInteractBusy] = useState(false);
+    const [interactReply, setInteractReply] = useState<{ text: string; image?: string } | null>(null);
     const chatFileRef = useRef<HTMLInputElement | null>(null);
     const chatHistoryRef = useRef<HTMLDivElement | null>(null);
-    // 对话页打开时，把全局那只宠物移到对话框上方（其余页面保持角落位置）。
+    const sideRef = useRef<HTMLElement | null>(null);
+    // 宠物页打开时，把全局可交互宠物固定到侧栏底部（离开页面后回到角落位置）。
     useEffect(() => {
-      document.body.classList.toggle('dcp-pet-chat', view === 'chat' || view === 'interact');
-      return () => document.body.classList.remove('dcp-pet-chat');
-    }, [view]);
+      document.body.classList.add('dcp-pet-sidebar');
+      setSidebarPetMode(true);
+      return () => {
+        document.body.classList.remove('dcp-pet-sidebar');
+        setSidebarPetMode(false);
+      };
+    }, []);
 
     // 整个页面被关掉/刷新时，浏览器再提醒一次。
     useEffect(() => {
@@ -320,6 +388,23 @@ export function makeAlertsPage(rt: AlertPageRt) {
       window.addEventListener('beforeunload', onBeforeUnload);
       return () => window.removeEventListener('beforeunload', onBeforeUnload);
     }, [settingsDirty]);
+
+    // 侧栏宽度按宠物本体放大，并把全局宠物居中固定在侧栏底部（页面自己的侧栏，不是 DSH 外壳）。
+    useEffect(() => {
+      const sync = (): void => {
+        const rect = sideRef.current?.getBoundingClientRect();
+        if (rect === undefined) return;
+        document.body.style.setProperty('--dcp-pet-side-center', rect.left + rect.width / 2 + 'px');
+        document.body.style.setProperty('--dcp-pet-side-bottom', window.innerHeight - rect.bottom + 24 + 'px');
+      };
+      sync();
+      window.addEventListener('resize', sync);
+      return () => {
+        window.removeEventListener('resize', sync);
+        document.body.style.removeProperty('--dcp-pet-side-center');
+        document.body.style.removeProperty('--dcp-pet-side-bottom');
+      };
+    }, []);
 
     const load = () => {
       void fetch(ROUTE_PATH + '/alerts?limit=200', { cache: 'no-store' })
@@ -406,7 +491,9 @@ export function makeAlertsPage(rt: AlertPageRt) {
       market: all.filter((a) => categoryOf(a) === 'market').length,
       product: all.filter((a) => categoryOf(a) === 'product').length,
     };
-    const visible = tab === 'all' ? all : all.filter((a) => categoryOf(a) === tab);
+    const visible = (tab === 'all' ? all : all.filter((a) => categoryOf(a) === tab)).filter(
+      (a) => !unreadOnly || !a.read,
+    );
     const unread = all.filter((a) => !a.read).length;
 
     const markAll = () => {
@@ -452,19 +539,50 @@ export function makeAlertsPage(rt: AlertPageRt) {
         body: JSON.stringify(body),
       });
 
-    const triggerWhisper = (image?: string) => {
-      if (petId === '') return;
+    const triggerWhisper = async (image?: string): Promise<void> => {
+      if (petId === '') {
+        setInteractMessage(t('whisperNoPet'));
+        return;
+      }
+      setInteractBusy(true);
+      setInteractMessage(t('whisperPending'));
+      setInteractReply(null);
       const pic = image === undefined ? '' : '&image=' + encodeURIComponent(image);
-      fire('/whisper?pet=' + encodeURIComponent(petId) + '&surface=web' + pic);
+      try {
+        const res = await fetch(ROUTE_PATH + '/whisper?pet=' + encodeURIComponent(petId) + '&surface=any' + pic, {
+          method: 'POST',
+        });
+        const body = (await res.json().catch(() => null)) as {
+          ok?: boolean;
+          message?: string;
+          text?: string;
+          image?: string;
+        } | null;
+        if (!res.ok || body?.ok === false) {
+          setInteractMessage(body?.message ?? t('whisperFailed'));
+          return;
+        }
+        setInteractMessage('');
+        if (typeof body?.text === 'string') {
+          setInteractReply({
+            text: body.text,
+            ...(typeof body.image === 'string' ? { image: body.image } : {}),
+          });
+        }
+      } catch {
+        setInteractMessage(t('whisperFailed'));
+      } finally {
+        setInteractBusy(false);
+      }
     };
-    const toggleSleep = () => {
+    const setSleep = (sleep: boolean): void => {
       if (petId === '') return;
-      fire('/' + (asleep ? 'wake' : 'sleep') + '?pet=' + encodeURIComponent(petId));
-      setAsleep((prev) => !prev);
+      fire('/' + (sleep ? 'sleep' : 'wake') + '?pet=' + encodeURIComponent(petId));
+      setAsleep(sleep);
     };
     const playAnim = (name: string) => {
       if (petId === '') return;
-      void postJson('/anim?pet=' + encodeURIComponent(petId), { name }).catch(() => undefined);
+      void postJson('/anim?pet=' + encodeURIComponent(petId) + '&surface=any', { name }).catch(() => undefined);
     };
     const reloadConfig = async (): Promise<boolean> => {
       try {
@@ -515,6 +633,32 @@ export function makeAlertsPage(rt: AlertPageRt) {
         });
     };
 
+    const startNewChat = async (): Promise<void> => {
+      if (pet === null || chatClearing) return;
+      if (!window.confirm(t('newChatConfirm'))) return;
+      setChatClearing(true);
+      setChatError('');
+      try {
+        const result = await clearHistory(pet.id);
+        if (!result.ok) {
+          setChatError(result.message);
+          return;
+        }
+        setChatMessages([]);
+        setView('chat');
+        setChatText('');
+        setChatAttachment(null);
+        setChatPreview((previous) => {
+          if (previous !== '') URL.revokeObjectURL(previous);
+          return '';
+        });
+      } catch {
+        setChatError(t('chatError'));
+      } finally {
+        setChatClearing(false);
+      }
+    };
+
     const memes = Object.keys(pet?.memes ?? {});
     const animGroups = pet
       ? [
@@ -533,175 +677,251 @@ export function makeAlertsPage(rt: AlertPageRt) {
       { id: 'product', label: t('tabProduct') },
     ];
 
-    const rows = visible.map((alert) => {
+    let lastGroup = '';
+    const rows = visible.flatMap((alert) => {
       const category = categoryOf(alert);
       const isOpen = expanded === alert.id;
-      return el(
-        'div',
-        {
-          key: alert.id,
-          className: 'dcp-alerts__row is-clickable' + (alert.read ? '' : ' is-unread'),
-          'data-category': category,
-          role: 'button',
-          tabIndex: 0,
-          onClick: () => openRow(alert),
-          onKeyDown: (e: KeyboardEvent) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              openRow(alert);
-            }
-          },
-        },
-        el('span', { className: 'dcp-alerts__dot', 'aria-hidden': 'true' }),
-        el('span', { className: 'dcp-alerts__avatar', 'data-category': category }, CategoryGlyph(el, category, 18)),
+      const day = new Date(alert.ts);
+      const groupKey = day.toDateString();
+      const today = new Date();
+      const yesterday = new Date(today);
+      yesterday.setDate(today.getDate() - 1);
+      const groupLabel =
+        groupKey === today.toDateString()
+          ? t('groupToday')
+          : groupKey === yesterday.toDateString()
+            ? t('groupYesterday')
+            : day.toLocaleDateString();
+      const header =
+        groupKey === lastGroup ? null : el('div', { className: 'dcp-alerts__group', key: 'g-' + groupKey }, groupLabel);
+      lastGroup = groupKey;
+      return [
+        header,
         el(
           'div',
-          { className: 'dcp-alerts__main' },
+          {
+            key: alert.id,
+            className: 'dcp-alerts__row is-clickable' + (alert.read ? '' : ' is-unread'),
+            'data-category': category,
+            onClick: () => openRow(alert),
+          },
+          el('span', { className: 'dcp-alerts__dot', 'aria-hidden': 'true' }),
+          el('span', { className: 'dcp-alerts__avatar', 'data-category': category }, CategoryGlyph(el, category, 18)),
           el(
             'div',
-            { className: 'dcp-alerts__rowtitle' },
-            el('strong', null, alert.title + (alert.count > 1 ? ` ×${alert.count}` : '')),
-            el('span', { className: 'dcp-alerts__time' }, relativeTime(t, alert.ts, now)),
-          ),
-          alert.body
-            ? el('div', { className: 'dcp-alerts__snippet' }, isOpen || alert.page ? alert.body : alert.body)
-            : null,
-          isOpen ? el('div', { className: 'dcp-alerts__body' }, alert.body ?? '') : null,
-          isOpen && alert.page
-            ? el(
-                'button',
-                {
-                  className: 'dcp-alerts__link',
-                  type: 'button',
-                  onClick: (e: MouseEvent) => {
-                    e.stopPropagation();
-                    navigateToPanel(String(alert.page));
+            { className: 'dcp-alerts__main' },
+            el(
+              'div',
+              { className: 'dcp-alerts__rowtitle' },
+              el('strong', null, alert.title + (alert.count > 1 ? ` ×${alert.count}` : '')),
+              el('span', { className: 'dcp-alerts__time' }, relativeTime(t, alert.ts, now)),
+            ),
+            alert.body
+              ? el('div', { className: 'dcp-alerts__snippet' }, isOpen || alert.page ? alert.body : alert.body)
+              : null,
+            isOpen ? el('div', { className: 'dcp-alerts__body' }, alert.body ?? '') : null,
+            isOpen && alert.page
+              ? el(
+                  'button',
+                  {
+                    className: 'dcp-alerts__link',
+                    type: 'button',
+                    onClick: (e: MouseEvent) => {
+                      e.stopPropagation();
+                      navigateToPanel(String(alert.page));
+                    },
                   },
-                },
-                t('openSource'),
-              )
-            : null,
-          el('span', { className: 'dcp-alerts__tag', 'data-category': category }, t(CATEGORY_LABEL[category])),
-        ),
-        el(
-          'span',
-          { className: 'dcp-alerts__chev' + (isOpen ? ' is-open' : ''), 'aria-hidden': 'true' },
+                  t('openSource'),
+                )
+              : null,
+            el('span', { className: 'dcp-alerts__tag', 'data-category': category }, t(CATEGORY_LABEL[category])),
+          ),
           el(
-            'svg',
+            'button',
             {
-              width: 16,
-              height: 16,
-              viewBox: '0 0 24 24',
-              fill: 'none',
-              stroke: 'currentColor',
-              'stroke-width': 2,
-              'stroke-linecap': 'round',
-              'stroke-linejoin': 'round',
+              type: 'button',
+              className: 'dcp-alerts__chev' + (isOpen ? ' is-open' : ''),
+              'aria-expanded': isOpen,
+              'aria-label': isOpen ? t('collapse') : t('expand'),
+              onClick: (event: MouseEvent) => {
+                event.stopPropagation();
+                openRow(alert);
+              },
             },
-            el('path', { d: 'm9 6 6 6-6 6' }),
+            el(
+              'svg',
+              {
+                width: 16,
+                height: 16,
+                viewBox: '0 0 24 24',
+                fill: 'none',
+                stroke: 'currentColor',
+                'stroke-width': 2,
+                'stroke-linecap': 'round',
+                'stroke-linejoin': 'round',
+                'aria-hidden': 'true',
+              },
+              el('path', { d: 'm9 6 6 6-6 6' }),
+            ),
           ),
         ),
-      );
+      ];
     });
 
-    const memeDrawer =
-      drawer === 'meme'
-        ? el(
+    const memeGrid = el(
+      'div',
+      { className: 'dcp-meme-grid' },
+      memes.length === 0
+        ? el('div', { className: 'dcp-interact__empty' }, t('noMemes'))
+        : memes.map((name) =>
+            el(
+              'button',
+              {
+                key: name,
+                type: 'button',
+                className: 'dcp-meme-card',
+                disabled: interactBusy,
+                onClick: () => void triggerWhisper(name),
+              },
+              el('img', {
+                className: 'dcp-meme-card__img',
+                src: memeUrl(name, pet?.assetRoot ?? ''),
+                alt: name,
+              }),
+              el('span', { className: 'dcp-meme-card__name' }, name),
+            ),
+          ),
+    );
+
+    // 配图页底部固定预览：左侧配图，右侧文字与操作，不跟随图片列表滚动。
+    const interactDock = el(
+      'div',
+      { className: 'dcp-interact__dock' },
+      el(
+        'div',
+        { className: 'dcp-interact__preview' },
+        el(
+          'div',
+          { className: 'dcp-interact__previewimgwrap' },
+          interactReply?.image === undefined
+            ? el('span', { className: 'dcp-interact__previewempty' }, t('meme'))
+            : el('img', {
+                className: 'dcp-interact__previewimg',
+                src: memeUrl(interactReply.image, pet?.assetRoot ?? ''),
+                alt: interactReply.image,
+              }),
+        ),
+        el(
+          'div',
+          { className: 'dcp-interact__previewmain' },
+          el('div', { className: 'dcp-interact__previewtext' }, interactReply?.text ?? t('interactPreviewHint')),
+          el(
             'div',
-            { className: 'dcp-pet__drawer' },
-            memes.length === 0
-              ? el('div', { className: 'dcp-pet__empty' }, t('noMemes'))
-              : el(
-                  'div',
-                  { className: 'dcp-pet__chips' },
-                  memes.map((name) =>
-                    el(
-                      'button',
-                      {
-                        key: name,
-                        type: 'button',
-                        className: 'dcp-pet__chip',
-                        onClick: () => triggerWhisper(name),
-                      },
-                      name,
-                    ),
-                  ),
-                ),
+            { className: 'dcp-interact__previewactions' },
+            interactMessage !== '' ? el('span', { className: 'dcp-interact__msg' }, interactMessage) : null,
+            el(
+              'button',
+              {
+                type: 'button',
+                className: 'dcp-interact__whisper',
+                disabled: interactBusy,
+                onClick: () => void triggerWhisper(),
+              },
+              t('whisper'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    const memePane = el('div', { className: 'dcp-meme-layout' }, memeGrid, interactDock);
+
+    const commonActions = el(
+      'div',
+      { className: 'dcp-anim-grid' },
+      canSleep
+        ? el(
+            'button',
+            { type: 'button', className: 'dcp-anim-card', disabled: asleep, onClick: () => setSleep(true) },
+            t('sleep'),
           )
-        : null;
-    const animDrawer =
-      drawer === 'anim'
+        : null,
+      canSleep
         ? el(
-            'div',
-            { className: 'dcp-pet__drawer' },
-            animGroups.length === 0
-              ? el('div', { className: 'dcp-pet__empty' }, t('noActions'))
-              : animGroups.map((group, index) =>
+            'button',
+            { type: 'button', className: 'dcp-anim-card', disabled: !asleep, onClick: () => setSleep(false) },
+            t('wake'),
+          )
+        : null,
+    );
+
+    const animPane = el(
+      'div',
+      { className: 'dcp-anim-sections' },
+      el(
+        'section',
+        { className: 'dcp-anim-section' },
+        el('h3', { className: 'dcp-anim-title' }, t('common')),
+        commonActions,
+      ),
+      animGroups.length === 0
+        ? el('div', { className: 'dcp-interact__empty' }, t('noActions'))
+        : animGroups.map((group, index) =>
+            el(
+              'section',
+              { className: 'dcp-anim-section', key: index },
+              group.name !== '' ? el('h3', { className: 'dcp-anim-title' }, group.name) : null,
+              el(
+                'div',
+                { className: 'dcp-anim-grid' },
+                group.actions.map((name) =>
                   el(
-                    'div',
-                    { className: 'dcp-pet__group', key: index },
-                    group.name !== '' ? el('div', { className: 'dcp-pet__groupname' }, group.name) : null,
-                    el(
-                      'div',
-                      { className: 'dcp-pet__chips' },
-                      group.actions.map((name) =>
-                        el(
-                          'button',
-                          {
-                            key: name,
-                            type: 'button',
-                            className: 'dcp-pet__chip',
-                            onClick: () => playAnim(name),
-                          },
-                          name,
-                        ),
-                      ),
-                    ),
+                    'button',
+                    {
+                      key: name,
+                      type: 'button',
+                      className: 'dcp-anim-card',
+                      onClick: () => playAnim(name),
+                    },
+                    name,
                   ),
                 ),
-          )
-        : null;
+              ),
+            ),
+          ),
+    );
 
     const interactionPane = el(
       'div',
-      { className: 'dcp-interact' },
-      el('h2', { className: 'dcp-interact__title' }, t('interact')),
+      { className: 'dcp-interact' + (interactTab === 'meme' ? ' is-meme' : '') },
       el(
         'div',
-        { className: 'dcp-interact__grid' },
+        { className: 'dcp-interact__head' },
+        el('h2', { className: 'dcp-interact__title' }, t('interact')),
         el(
-          'button',
-          { type: 'button', className: 'dcp-interact__action', onClick: () => triggerWhisper() },
-          t('whisper'),
-        ),
-        el(
-          'button',
-          {
-            type: 'button',
-            className: 'dcp-interact__action' + (drawer === 'meme' ? ' is-active' : ''),
-            onClick: () => setDrawer(drawer === 'meme' ? null : 'meme'),
-          },
-          t('meme'),
-        ),
-        canSleep
-          ? el(
-              'button',
-              { type: 'button', className: 'dcp-interact__action', onClick: toggleSleep },
-              asleep ? t('wake') : t('sleep'),
-            )
-          : null,
-        el(
-          'button',
-          {
-            type: 'button',
-            className: 'dcp-interact__action' + (drawer === 'anim' ? ' is-active' : ''),
-            onClick: () => setDrawer(drawer === 'anim' ? null : 'anim'),
-          },
-          t('actions'),
+          'div',
+          { className: 'dcp-interact__tabs' },
+          el(
+            'button',
+            {
+              type: 'button',
+              className: 'dcp-interact__tab' + (interactTab === 'meme' ? ' is-active' : ''),
+              onClick: () => setInteractTab('meme'),
+            },
+            t('meme'),
+          ),
+          el(
+            'button',
+            {
+              type: 'button',
+              className: 'dcp-interact__tab' + (interactTab === 'anim' ? ' is-active' : ''),
+              onClick: () => setInteractTab('anim'),
+            },
+            t('actions'),
+          ),
         ),
       ),
-      memeDrawer,
-      animDrawer,
+      interactTab === 'meme' ? memePane : animPane,
     );
 
     const messagesPane = el(
@@ -720,7 +940,11 @@ export function makeAlertsPage(rt: AlertPageRt) {
           el(
             'div',
             { className: 'dcp-alerts__actions' },
-            el('button', { className: 'dcp-alerts__pill', type: 'button', onClick: markAll }, t('markAllRead')),
+            el(
+              'button',
+              { className: 'dcp-alerts__pill', type: 'button', disabled: unread === 0, onClick: markAll },
+              t('markAllRead'),
+            ),
             el(
               'button',
               {
@@ -762,22 +986,42 @@ export function makeAlertsPage(rt: AlertPageRt) {
           : null,
         el(
           'div',
-          { className: 'dcp-alerts__tabs' },
-          tabs.map((item) =>
-            el(
-              'button',
-              {
-                key: item.id,
-                type: 'button',
-                className: 'dcp-alerts__tab' + (tab === item.id ? ' is-active' : ''),
-                onClick: () => setTab(item.id),
-              },
-              item.label + ` (${counts[item.id]})`,
+          { className: 'dcp-alerts__toolbar' },
+          el(
+            'div',
+            { className: 'dcp-alerts__tabs' },
+            tabs.map((item) =>
+              el(
+                'button',
+                {
+                  key: item.id,
+                  type: 'button',
+                  className: 'dcp-alerts__tab' + (tab === item.id ? ' is-active' : ''),
+                  onClick: () => setTab(item.id),
+                },
+                item.label + ` (${counts[item.id]})`,
+              ),
             ),
+          ),
+          el(
+            'button',
+            {
+              type: 'button',
+              className: 'dcp-alerts__filter' + (unreadOnly ? ' is-active' : ''),
+              'aria-pressed': unreadOnly,
+              onClick: () => setUnreadOnly((value) => !value),
+            },
+            t('unreadOnly') + (unread > 0 ? ' ' + unread : ''),
           ),
         ),
         failed ? el('div', { className: 'dcp-alerts__error' }, t('loadFailed')) : null,
-        items === null && !failed ? el('div', { className: 'dcp-alerts__empty' }, t('loading')) : null,
+        items === null && !failed
+          ? el(
+              'div',
+              { className: 'dcp-alerts__skeleton' },
+              [0, 1, 2].map((index) => el('div', { className: 'dcp-alerts__skeletonrow', key: index })),
+            )
+          : null,
         items !== null && rows.length === 0
           ? el(
               'div',
@@ -807,8 +1051,8 @@ export function makeAlertsPage(rt: AlertPageRt) {
 
     const navItems: Array<{ id: 'messages' | 'chat' | 'interact' | 'settings'; label: string }> = [
       { id: 'chat', label: t('navChat') },
-      { id: 'interact', label: t('interact') },
       { id: 'messages', label: t('navMessages') },
+      { id: 'interact', label: t('interact') },
       { id: 'settings', label: t('navSettings') },
     ];
     const navIcon = (id: 'messages' | 'chat' | 'interact' | 'settings'): ReactNode => {
@@ -861,8 +1105,35 @@ export function makeAlertsPage(rt: AlertPageRt) {
 
     const sidebar = el(
       'aside',
-      { className: 'dcp-side', 'aria-label': t('panelTitle') },
-      el('div', { className: 'dcp-side__brand' }, t('panelTitle')),
+      { ref: sideRef, className: 'dcp-side', 'aria-label': t('panelTitle') },
+      el(
+        'div',
+        { className: 'dcp-side__newrow' },
+        el(
+          'button',
+          {
+            type: 'button',
+            className: 'dcp-side__new',
+            disabled: chatClearing,
+            onClick: () => void startNewChat(),
+          },
+          el(
+            'svg',
+            {
+              width: 16,
+              height: 16,
+              viewBox: '0 0 16 16',
+              fill: 'none',
+              stroke: 'currentColor',
+              'stroke-width': 1.5,
+              'stroke-linecap': 'round',
+              'aria-hidden': 'true',
+            },
+            el('path', { d: 'M8 3v10M3 8h10' }),
+          ),
+          el('span', { className: 'dcp-side__newlabel' }, t('newChat')),
+        ),
+      ),
       navItems.map((item) =>
         el(
           'button',
@@ -882,7 +1153,23 @@ export function makeAlertsPage(rt: AlertPageRt) {
     const chatPane = el(
       'div',
       { className: 'dcp-chat' },
-      chatError !== '' ? el('div', { className: 'dcp-chat__error' }, chatError) : null,
+      chatError !== ''
+        ? el(
+            'div',
+            { className: 'dcp-chat__error', role: 'alert' },
+            el('span', { className: 'dcp-chat__errortext' }, chatError),
+            el(
+              'button',
+              {
+                type: 'button',
+                className: 'dcp-chat__errorclose',
+                'aria-label': t('cancel'),
+                onClick: () => setChatError(''),
+              },
+              '×',
+            ),
+          )
+        : null,
       el(
         'div',
         { className: 'dcp-chat__history', ref: chatHistoryRef },
@@ -1046,7 +1333,13 @@ export function makeAlertsPage(rt: AlertPageRt) {
       sidebar,
       el(
         'div',
-        { className: 'dcp-main' },
+        {
+          className:
+            'dcp-main' +
+            (view === 'chat' ? ' is-chat' : '') +
+            (view === 'interact' ? ' is-interact' : '') +
+            (view === 'interact' && interactTab === 'meme' ? ' is-meme' : ''),
+        },
         view === 'messages'
           ? messagesPane
           : view === 'chat'

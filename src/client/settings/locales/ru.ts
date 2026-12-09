@@ -7,6 +7,8 @@ export const ru: Record<Key, string> = {
   nav: 'Настройки питомца',
   groupBasic: 'Отображение',
   groupPreference: 'Предпочтения',
+  whisperIntervalTitle: 'Бормотание',
+  whisperIntervalUnit: 'секунд (по умолчанию 300)',
   groupAppearance: 'Голос',
   groupAi: 'Модели',
   groupPhysics: 'Анимация',

@@ -7,6 +7,7 @@
  * @module dsh-crypto-pet/src/client/pet/motion/drag
  */
 import { trimTrail, type DragSample } from '../../../shared/physics.ts';
+import { isSidebarPetMode } from '../overlay-mode.ts';
 import { impactAnimReady } from '../../../shared/physics/impact.ts';
 import { pick } from '../../../shared/pickers.ts';
 import { DRAG_THRESHOLD, SLINGSHOT_DOUBLE_MS } from '../../../shared/constants.ts';
@@ -265,8 +266,8 @@ export function createDrag(card: () => DragCard): Drag {
 
   const onPointerDown = (e: ReactNS.PointerEvent<HTMLDivElement>): void => {
     const c = card();
-    // 只认左键：右键会与菜单判定打架，两端一致。
-    if (e.button !== 0) return;
+    // 只认左键：右键会与菜单判定打架，两端一致。侧栏常驻模式固定位置，不允许拖动。
+    if (e.button !== 0 || isSidebarPetMode()) return;
     // 用户点了或拖了这只宠物就是接管：立即本地解冻并 force 释放宿主锁。
     // 先本地解冻是为了不等一次往返；此刻确实有锁，乐观释放是安全的。
     if (c.isFrozen()) c.releaseLock();

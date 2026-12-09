@@ -205,19 +205,6 @@ async function speakWhenReady(text: string, canPlayHidden = false): Promise<void
 }
 
 /**
- * 念一句与气泡无关的系统提示（工作状态播报）。
- *
- * 念不念由调用方判定。与其它自动播报共用同一个单槽——后一句掐掉前一句。
- *
- * @param text - 要念的整句；空串直接跳过。
- */
-export function speakNotice(text: string): void {
-  if (text === '') return;
-  // 允许后台播：用户正在别的应用里，正是需要它出声的时候。
-  void speakWhenReady(text, true);
-}
-
-/**
  * 等到这一句真正播完。
  *
  * `play()` 的 Promise 在「开播」时就 resolve，而气泡要的是「播完」：两者的差就是气泡提前

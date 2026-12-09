@@ -9,7 +9,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { keycapOf, registerAppShortcut, SHORTCUT_PROFILES, type ShortcutHost } from './app-shortcut.ts';
+import { registerAppShortcut, SHORTCUT_PROFILES, type ShortcutHost } from './app-shortcut.ts';
 
 /** 一次注册的完整命令（断言用）。 */
 interface Registered {
@@ -49,20 +49,6 @@ function makeHost(mode: 'ok' | 'missing' | 'reject') {
 
 /** 被测命令：键位随便给，断言只关心它被原样铺开。 */
 const BINDING = { code: 'KeyL', modifiers: ['primary', 'shift'] } as const;
-
-describe('keycapOf —— 键帽推导', () => {
-  /** 与实现同一套判据；测试只关心「推导规则」而不是具体平台。 */
-  const primary = /Mac/i.test(navigator.platform || navigator.userAgent) ? 'Cmd' : 'Ctrl';
-
-  test('primary 按平台展开，Key 前缀去掉', () => {
-    assert.equal(keycapOf({ code: 'KeyL', modifiers: ['primary', 'shift'] }), primary + '+Shift+L');
-    assert.equal(keycapOf({ code: 'KeyM', modifiers: ['primary'] }), primary + '+M');
-  });
-
-  test('没有修饰键时只出字母', () => {
-    assert.equal(keycapOf({ code: 'KeyV', modifiers: [] }), 'V');
-  });
-});
 
 describe('registerAppShortcut —— 快捷键注册壳', () => {
   test('服务可用 → 五个环境都用同一个键位，web:linux 不在其中', () => {

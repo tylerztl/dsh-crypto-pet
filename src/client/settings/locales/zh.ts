@@ -6,6 +6,8 @@ export const zh = {
   nav: '桌宠配置',
   groupBasic: '展示',
   groupPreference: '偏好',
+  whisperIntervalTitle: '碎碎念',
+  whisperIntervalUnit: '秒（默认 300 秒）',
   groupAppearance: '语音',
   groupAi: '模型',
   groupPhysics: '动效',
@@ -74,7 +76,7 @@ export const zh = {
   reloadError: '重载配置失败，请检查服务连接。',
   sync: '默认配置',
   confirmSync:
-    '确定恢复默认配置吗？将用项目内置的默认配置（完整字段 + 注释）覆盖用户配置，当前的自定义内容会丢失。覆盖前会先把现有文件备份为「原文件名.bak」。',
+    '确定恢复默认配置吗？将用项目内置的默认配置（完整字段 + 注释）覆盖用户配置，当前的自定义内容会丢失。覆盖前会先把现有文件备份为「原文件名.<时间戳>.bak」。',
   corruptTitle: '用户配置已损坏，未保存',
   corruptConfirm: '强行保存',
   corruptBody:

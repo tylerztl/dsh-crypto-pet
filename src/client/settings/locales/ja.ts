@@ -7,6 +7,8 @@ export const ja: Record<Key, string> = {
   nav: 'デスクトップペット設定',
   groupBasic: '表示',
   groupPreference: '好み',
+  whisperIntervalTitle: 'ひとりごと',
+  whisperIntervalUnit: '秒（既定 300 秒）',
   groupAppearance: '音声',
   groupAi: 'モデル',
   groupPhysics: 'モーション',
