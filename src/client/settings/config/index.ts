@@ -17,13 +17,10 @@ export {
   loadDefaults,
   loadMeta,
   loadModelCatalog,
-  type PetLayerOutcome,
   saveConfig,
   type SaveFields,
-  savePetLayer,
   syncConfig,
 } from './http.ts';
-export { diffPackWrites, type PackWrite } from './pack-writes.ts';
 export { persistSettings, type SaveResult, syncSettings } from './persist.ts';
 export { createWriteFlow, type WriteFlow, type WriteFlowDeps } from './write-flow.ts';
 export { type ConfigLoad, type LoadState, useConfigLoad } from './use-config-load.ts';

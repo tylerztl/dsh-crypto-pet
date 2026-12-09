@@ -36,12 +36,8 @@ function fields(physics: PhysicsParams = BASE_PHYSICS): SaveFields {
         position: { corner: 'bottom-right', marginX: 40, marginY: 40 },
       },
     ],
-    notificationsEnabled: true,
-    notifyWhenFocused: false,
     clickSoundEnabled: true,
     nameTooltipEnabled: true,
-    automationSilent: false,
-    menu: [],
     whisperImageEnabled: true,
     chatImageEnabled: true,
     chatAnimationEnabled: true,
@@ -64,7 +60,6 @@ function fields(physics: PhysicsParams = BASE_PHYSICS): SaveFields {
 function makeFlow(values: SaveFields): ReturnType<typeof createWriteFlow> {
   return createWriteFlow({
     fields: () => values,
-    packWrites: () => [],
     busy: () => false,
     setBusy: () => {},
     setMsg: () => {},
@@ -73,7 +68,6 @@ function makeFlow(values: SaveFields): ReturnType<typeof createWriteFlow> {
     applyConfig: () => {},
     userFile: () => '',
     t: (key: string) => key,
-    onRemove: () => {},
   });
 }
 

@@ -46,7 +46,7 @@ export async function encodeAvatarFile(file: File): Promise<{ base64: string; me
 /**
  * 把编码后的头像发给宿主（覆盖旧图）。
  *
- * @param assetRoot - 宠物所属素材根；文件宠物用目录前缀，内置用 `main`（宿主会拒）。
+ * @param assetRoot - 宠物所属素材根；内置宠物用 `main`。
  * @param base64 - 规范 base64（不带 `data:` 前缀）。
  * @param fetchImpl - 注入的 fetch，测试用替身；生产不传，取全局 fetch。
  * @returns 成功，或宿主 / 网络给出的失败文案。

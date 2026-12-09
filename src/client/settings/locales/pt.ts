@@ -5,7 +5,11 @@ import type { Key } from './zh.ts';
 
 export const pt: Record<Key, string> = {
   nav: 'Configuração do pet',
-  intro: 'Gerencie vários pets: cada um tem tamanho e posição próprios (aplicado na hora após salvar).',
+  groupBasic: 'Exibição',
+  groupPreference: 'Preferências',
+  groupAppearance: 'Voz',
+  groupAi: 'Modelos',
+  groupPhysics: 'Movimento',
   // 卡片标题与卡片级说明；说明统一进问号气泡。
   petCardTitle: 'Pet',
   avatarLabel: 'Avatar',
@@ -26,36 +30,14 @@ export const pt: Record<Key, string> = {
   // 「/」命令菜单的行标题（图标由 app.ts 经 command-faces.ts 补上）。
   'cmd.chat': 'Conversa',
   'cmd.pet': 'Pet',
-  'cmd.balance': 'Saldo',
   'shortcut.open': 'Abrir o chat do pet',
   'shortcut.chat': 'Abrir a janela de chat',
   'shortcut.hear': 'Entrada de voz',
   'shortcut.capture': 'Captura de tela para o chat',
-  shortcutCardTitle: 'Atalhos',
-  shortcutCardHint: 'Ao expandir há dois grupos: atalhos do pet e atalhos globais.',
-  shortcutRowChat: 'Abrir chat',
-  shortcutRowHold: 'Segurar para falar',
-  shortcutRowHear: 'Entrada de voz',
-  shortcutRowCapture: 'Captura de tela',
-  shortcutRowPaste: 'Colar imagem',
-  shortcutRowTodo: 'Tarefas',
-  shortcutRowSleep: 'Dormir / acordar',
-  shortcutRowDisplay: 'Posição de exibição',
-  shortcutRowSidebar: 'Abrir chat lateral',
-  shortcutGroupPet: 'Atalhos do pet',
-  shortcutGroupPetHint:
-    'Na web basta passar o ponteiro sobre o pet. Na janela do desktop, clique no pet primeiro para ele receber o foco do teclado.',
-  shortcutGroupGlobal: 'Atalhos globais',
-  shortcutGroupGlobalHint:
-    'São distribuídos pelo DSH na web e na janela do desktop; mudam em Configurações → Geral → Atalhos.',
-  petsLabel: 'Pets',
   add: 'Adicionar pet',
-  remove: 'Remover',
-  confirmRemove: 'Excluir o pet "{id}"?',
   confirmTitle: 'Confirmar ação',
   cancel: 'Cancelar',
   ok: 'Entendi',
-  atLeastOne: 'Mantenha pelo menos um pet.',
   emptyPets: 'Nenhum pet ainda — clique em "Adicionar pet" para criar.',
   sizeLabel: 'Tamanho (largura px)',
   sizeHint: 'A altura é automática = largura × 9/16.',
@@ -90,7 +72,10 @@ export const pt: Record<Key, string> = {
   marginY: 'Deslocamento vertical',
   save: 'Salvar',
   saveHotkey: 'Ctrl+S / Cmd+S',
-  sync: 'Sincronizar',
+  reload: 'Recarregar config',
+  reloaded: 'Configuração recarregada.',
+  reloadError: 'Falha ao recarregar a configuração.',
+  sync: 'Padrões',
   confirmSync:
     'Sincronizar? Isso sobrescreve a configuração do usuário com a configuração padrão incluída no projeto (todos os campos + comentários); as personalizações atuais serão perdidas.',
   corruptTitle: 'A configuração do usuário está corrompida — não salva',
@@ -120,26 +105,9 @@ export const pt: Record<Key, string> = {
   retry: 'Tentar de novo',
   invalid: 'Revise os valores: o tamanho precisa ser positivo; as margens podem ser qualquer número.',
   busy: 'Salvando…',
-  extraPetsHint:
-    'Mais {n} tipo(s) vêm de arquivos na pasta pet/ (<nome>-config.json + <nome>-animation/). Troque para eles na linha "Tipos" acima; salvar grava no config de cada pacote, nunca no main-config.jsonc.',
-  kindLabel: 'Tipos',
-  kindMain: 'Embutido',
-  lastOfKind:
-    '"{entry}" tem só este pet — excluí-lo remove o tipo inteiro. Para remover de vez, apague os arquivos do pet pack.',
-  savePartial:
-    'Os pets principais foram salvos, mas {names} não pôde ser gravado: verifique se o config do pacote é válido e se a pasta permite escrita.',
-  notifyToggle: 'Notificações do sistema',
-  notifyToggleHint:
-    'Avisos do sistema (canto inferior direito do desktop) para fim de conversa, falhas, pedidos de permissão e perguntas. Por padrão, só enquanto esta janela está sem foco.',
-  notifyWhenFocusedToggle: 'Avisar também em foco',
-  notifyWhenFocusedToggleHint:
-    'Mostra avisos e lê o status do trabalho também quando esta página está visível e a janela está em foco. Desligado por padrão — ligue se não quiser perder conclusões e erros enquanto olha a janela.',
   nameTooltipToggle: 'Nome ao passar o mouse',
   nameTooltipToggleHint:
     'Mostra o nome quando o ponteiro passa sobre o pet (substitui a dica nativa). Desligado = só o pet: área de clique, arrasto e menu de contexto continuam iguais, e o nome acessível (aria-label) é mantido. Vale para o navegador e para a janela do desktop.',
-  automationSilentToggle: 'Silenciar tarefas agendadas',
-  automationSilentToggleHint:
-    'As rodadas iniciadas por tarefas agendadas ficam totalmente silenciosas: sem estado de trabalho, sem voz e sem notificações. Suas próprias mensagens não são afetadas. Desativado por padrão.',
   clickSoundToggle: 'Som de clique',
   clickSoundToggleHint:
     'Toca o som de clique embutido (assets/sound/click-duck.wav, volume 0.5) quando o pet é clicado; cliques repetidos em até 100ms tocam uma vez só, então vários pets não empilham som. Desligue para silêncio total. Gravado na configuração do usuário junto com o "Salvar".',
@@ -189,15 +157,6 @@ export const pt: Record<Key, string> = {
   voiceVolumeLabel: 'Volume',
   voiceVolumeHint:
     'Volume de reprodução em decimal 0–1: 1 é o volume máximo (100%) e 0 silencia. Altera apenas a intensidade e não sintetiza o áudio de novo, então ajustá-lo não custa nada extra. Os quatro tipos de fala compartilham este mesmo volume.',
-  menuTitle: 'Menu de contexto',
-  menuHint:
-    'Apenas o primeiro nível: um clique oculta e outro adiciona de volta no fim; arraste a alça ⠿ para ordenar. Pools de ações e imagens soltas não mudam.',
-  menuSummary: '{n} ativos',
-  menuShown: 'Mostrados',
-  menuHidden: 'Ocultos',
-  menuReset: 'Restaurar',
-  menuDesktop: 'Desktop',
-  menuGrip: 'Arrastar para ordenar',
   cardReset: 'Restaurar padrões',
   confirmReset:
     'Restaurar padrões? Os campos deste cartão voltarão aos padrões incluídos e serão salvos imediatamente; suas alterações neste cartão serão perdidas.',
@@ -291,14 +250,6 @@ export const pt: Record<Key, string> = {
   chatImageLimitHint:
     'Quantos memes no máximo são listados ao modelo na conversa ("primeiros N" = os N primeiros da configuração, então mova para o começo os que quer enviar). A lista inteira vai em cada mensagem e os tokens crescem linearmente com a quantidade, então lista longa é gasto puro; limitar aos N primeiros faz o modelo escolher só entre eles. 0 = sem limite (envia tudo). Padrão embutido 10. Padrão global, compartilhado por todos os pets (um pet pack pode sobrescrever no arquivo do próprio tipo). Só afeta a conversa — o sussurro leva só o meme sorteado.',
   invalidChatImageLimit: 'Revise o limite de imagens na conversa: precisa ser um número ≥ 0 (0 = sem limite).',
-  notifyTest: 'Testar notificação',
-  notifyTestOk: 'Notificação de teste enviada — veja o canto inferior direito do desktop.',
-  notifyDenyUnsupported: 'Este ambiente não suporta notificações do sistema (sem API Notification no navegador).',
-  notifyDenyBlocked: 'A permissão de notificação está marcada como bloqueada pelo navegador.',
-  notifyDenyRejected: 'Você escolheu "Bloquear" na janela de permissão.',
-  notifyDenyError: 'Erro ao pedir permissão',
-  notifyGuide:
-    'Como liberar: clique no 🔒/ⓘ ao lado da barra de endereços → "Configurações do site" → "Notificações" → mude para "Permitir", atualize a página e tente de novo.',
   storageTitle: 'Desinstalação e armazenamento',
   storageHint:
     'Todos os lugares em que o plugin grava arquivos. Apagar caches não atrapalha (são baixados ou recriados sozinhos); apagar "dados do usuário do plugin" perde a configuração e a memória da conversa.',

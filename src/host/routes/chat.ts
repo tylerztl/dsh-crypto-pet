@@ -145,7 +145,7 @@ async function admitImage(deps: PetRouteDeps, raw: unknown): Promise<ImageAdmiss
   const parsed = parseImageAttachment(raw);
   if (!parsed.ok) return { ok: false, res: failResult('bad-request', parsed.message) };
   const sink = deps.optionalService('attachments') as PetImageSink | undefined;
-  // 独立模式没有附件服务：图片能力直接不可用，不做假存储（契约见 API.md）
+  // 宿主没有附件服务时：图片能力直接不可用，不做假存储（契约见 API.md）
   if (typeof sink?.saveImages !== 'function') {
     return { ok: false, res: failResult('bad-request', '当前模式不支持图片（缺少附件服务）') };
   }

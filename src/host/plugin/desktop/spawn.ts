@@ -29,21 +29,20 @@ export type DesktopSpawnInput = Pick<
 > &
   Pick<DesktopPets, 'getHasDesktopPet' | 'desktopPetList' | 'getTrayOn'>;
 
-/** 菜单首项去向：desktop 唤起桌面应用，standalone 打开本机 AI 设置页，web 打开 DSH 站点。 */
-export type OpenTarget = 'desktop' | 'standalone' | 'web';
+/** 菜单首项去向：desktop 唤起桌面应用，web 打开 DSH 站点。 */
+export type OpenTarget = 'desktop' | 'web';
 
 /**
  * 由宿主形态与已鉴权地址判定菜单首项去向。
  *
- * 独立模式与 web 宿主都不在 Electron 里，只能靠地址形状区分：独立模式的已鉴权地址固定落在本机
- * 设置页，web 宿主指向站点根。判错会让菜单文案与实际打开的目标对不上。
- * @param siteUrl - 交给浏览器的已鉴权地址（独立模式含本机设置页路径）。
+ * web 宿主不在 Electron 里；只有 Electron 才判 desktop。
+ * @param siteUrl - 交给浏览器的已鉴权地址（当前实现不再使用）。
  * @param desktopHost - 宿主是否为 DSH 桌面应用。
  * @returns 注入给 Helper 的形态值。
  */
-export function resolveOpenTarget(siteUrl: string, desktopHost: boolean): OpenTarget {
+export function resolveOpenTarget(_siteUrl: string, desktopHost: boolean): OpenTarget {
   if (desktopHost) return 'desktop';
-  return siteUrl.includes('/standalone-ai/') ? 'standalone' : 'web';
+  return 'web';
 }
 
 /**
@@ -125,7 +124,6 @@ export function createDesktopSpawn(deps: DesktopSpawnInput) {
           DSH_CRYPTO_PET_SITE_URL: siteUrl,
           // 宿主形态决定菜单首项的去向与文案（同名「打开」项，三种形态三种语义）：
           //   desktop    = 桌面宿主 → 唤醒主窗口（helper 直接 POST /reveal，宿主重新拉起自己）
-          //   standalone = 独立模式 → 本机 AI 设置页
           //   web        = dsh web → DSH 站点
           DSH_CRYPTO_PET_OPEN_TARGET: resolveOpenTarget(siteUrl, isDesktopHost()),
           DSH_CRYPTO_PET_SCALE: '1',

@@ -106,9 +106,6 @@ Object.assign(PetSprite.prototype, {
     // 弹窗是窗口内 DOM，期间整窗保持可交互，否则光标移到输入框就会被 onMouseMove 翻回穿透、点击全被透传。
     this.chatMount = null;
     this.chatOpen = false;
-    // 告警面板：窗口内浮层（挂载句柄 + 穿透守卫）。
-    this.alertsPanel = null;
-    this.alertsOpen = false;
     // 快捷键「按住 M 说话」：按下开录、松手收尾。状态机在 shared（自动重复与失焦都要拦），
     // 本实例只负责把两个键盘事件原样送进去，动作落到 menu 的 startHearChat / stopHearChat。
     // 闸门两条：鼠标在宠物身上，或光标还在宠物自己的弹窗里——弹窗一开焦点就在输入框，

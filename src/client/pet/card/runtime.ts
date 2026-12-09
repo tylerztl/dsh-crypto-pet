@@ -11,14 +11,13 @@ import { ROUTE_PATH } from '../../../shared/constants.ts';
 import { resolveFontPx } from '../../../shared/fonts.ts';
 import { resolvePetSizePx } from '../../../shared/pet-size.ts';
 import { makeWhisperBubble } from '../../bubble.ts';
-import { petBridge } from '../../settings.ts';
 import { playClickSound } from '../click-sound.ts';
+import { isNoMirrorAnimation } from '../../../shared/menu.ts';
 import { createMenuActions, type MenuActions } from '../menu-actions.ts';
 import { derivePetMetrics, petRootStyle, petStageStyle } from '../motion/geometry.ts';
 import { makePlaybackReporter } from '../playback-report.ts';
 import { createAnimationFlow } from './animation-flow.ts';
 import { createBubbleSlots } from './bubble-slots.ts';
-import { openAlertsPanel } from '../../alerts/panel.ts';
 import { createCardAnimation } from './animation.ts';
 import { createCardDrag } from './drag.ts';
 import { createCardEntry, type CardEntry } from './entry.ts';
@@ -163,7 +162,7 @@ export function createCardRuntime(rt: PetRuntime) {
       live: liveRef,
       menuItemsRef,
       motion,
-      runMenuAction: (leaf, playbackId, keepFacing) => menuActionsRef.current?.run(leaf, playbackId, keepFacing),
+      runMenuAction: (leaf) => menuActionsRef.current?.run(leaf),
       stage: () => stageRef.current,
       tipRef,
     });
@@ -171,31 +170,13 @@ export function createCardRuntime(rt: PetRuntime) {
 
     // 菜单动作派发：依赖运动、拖拽、提示与对话四处入口，所以放在它们之后。
     menuActionsRef.current ??= createMenuActions({
-      animations: () => cfgRef.current.animations,
-      applyMerged: (merged) => petBridge.reload(merged),
-      faceLeft: () => actions.setFacing('left'),
-      isFacingRight: () => card.facingRef.current === 'right',
-      openChat: () => entryRef.current?.openChat(),
-      openAlerts: () => openAlertsPanel(),
       petId: cfg.id,
-      playOnce: (anim, playbackId) => {
-        actions.setOnce(true);
-        actions.setAnim(anim);
-        actions.setCuePlayback(playbackId);
-      },
-      report: reportPlayback,
+      openSite: () => onOpenAlerts?.(),
       resetPosition: () => actions.setCustomPos(null),
-      // 睡觉：菜单在点击那一刻就要能拒绝（对话弹窗、待办面板、动作点播都是纯前端行为，宿主拦不到）
-      say: (text) => liveRef.current.flow?.speak(text, undefined, undefined, undefined, false),
-      locked: () => ownAnim.isFrozen(),
-      sleepRefuseTexts: () => cfgRef.current.sleepRefuseTexts ?? [],
-      sleeping: () => liveRef.current.flow?.sleeping() ?? false,
       stopMove: motion.stopMove,
       stopThrow: () => motion.flight.stop(),
-      tryMove: motion.walk.tryMove,
       warn: (message) => console.warn(message),
     });
-    const menuActions = menuActionsRef.current;
 
     // 占用锁：宿主靠内存持有，渲染端靠 /state 的 pets.<id>.lock 叶子感知。
     // 冻结只挡自播行为；显式指令（say / anim / position / throw）一概不挡，那正是持锁者要保护的内容。
@@ -230,9 +211,30 @@ export function createCardRuntime(rt: PetRuntime) {
       cfg: () => cfgRef.current,
       isDragging: () => drag.isActive(),
       ownAnim,
-      // 第四个参数 = 宿主指令：来自 pets.<id>.anim 的点播，不按「用户点击」判睡觉
-      playByName: (anim, playbackId, keepFacing) =>
-        menuActions.run({ anim, label: anim }, playbackId, keepFacing, true),
+      // 宿主指令（pets.<id>.anim）点播：保留镜像修正与移动动画的走位语义。
+      playByName: (anim, playbackId, keepFacing) => {
+        const animations = cfgRef.current.animations;
+        if (!keepFacing && isNoMirrorAnimation(animations.categories, anim) && card.facingRef.current === 'right') {
+          actions.setFacing('left');
+        }
+        const cue = playbackId ?? null;
+        if (animations.moves.actions.some((action) => action.name === anim)) {
+          const moved = motion.walk.tryMove(anim);
+          if (moved === false) {
+            motion.stopMove();
+            actions.setOnce(true);
+            actions.setAnim(anim);
+            actions.setCuePlayback(cue);
+          } else if (moved === true && cue !== null) {
+            reportPlayback(cue, 'failed', 'busy');
+          }
+          return;
+        }
+        motion.stopMove();
+        actions.setOnce(true);
+        actions.setAnim(anim);
+        actions.setCuePlayback(cue);
+      },
       posFollow: motion.posFollow,
       speak: (text, image, url, duration, anim) => liveRef.current.flow?.speak(text, image, url, duration, anim),
       // 睡觉是状态不是指令：自动来源（工作状态/余额/碎碎念）读它决定要不要闭嘴

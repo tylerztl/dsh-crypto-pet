@@ -5,8 +5,11 @@ import type { Key } from './zh.ts';
 
 export const fr: Record<Key, string> = {
   nav: 'Configuration des compagnons',
-  intro:
-    "Gérez plusieurs compagnons : chacun a sa taille et sa position (appliquées immédiatement après l'enregistrement).",
+  groupBasic: 'Affichage',
+  groupPreference: 'Préférences',
+  groupAppearance: 'Voix',
+  groupAi: 'Modèles',
+  groupPhysics: 'Mouvement',
   // 卡片标题与卡片级说明；说明统一进问号气泡。
   petCardTitle: 'Compagnon',
   avatarLabel: 'Avatar',
@@ -27,36 +30,14 @@ export const fr: Record<Key, string> = {
   // 「/」命令菜单的行标题（图标由 app.ts 经 command-faces.ts 补上）。
   'cmd.chat': 'Discussion',
   'cmd.pet': 'Compagnon',
-  'cmd.balance': 'Solde',
   'shortcut.open': 'Ouvrir le chat du compagnon',
   'shortcut.chat': 'Ouvrir la fenêtre de chat',
   'shortcut.hear': 'Saisie vocale',
   'shortcut.capture': 'Capture d’écran vers le chat',
-  shortcutCardTitle: 'Raccourcis',
-  shortcutCardHint: 'Deux groupes une fois déployé : raccourcis du compagnon et raccourcis globaux.',
-  shortcutRowChat: 'Ouvrir le chat',
-  shortcutRowHold: 'Maintenir pour parler',
-  shortcutRowHear: 'Saisie vocale',
-  shortcutRowCapture: 'Capture d’écran',
-  shortcutRowPaste: 'Coller une image',
-  shortcutRowTodo: 'Tâches',
-  shortcutRowSleep: 'Dormir / réveiller',
-  shortcutRowDisplay: 'Position d’affichage',
-  shortcutRowSidebar: 'Ouvrir le chat latéral',
-  shortcutGroupPet: 'Raccourcis du compagnon',
-  shortcutGroupPetHint:
-    'Sur le web, il suffit de survoler le compagnon. Dans la fenêtre du bureau, cliquez d’abord sur le compagnon pour qu’il prenne le focus clavier.',
-  shortcutGroupGlobal: 'Raccourcis globaux',
-  shortcutGroupGlobalHint:
-    'Distribués par DSH dans le web et la fenêtre du bureau ; modifiables dans Réglages → Général → Raccourcis.',
-  petsLabel: 'Compagnons',
   add: 'Ajouter un compagnon',
-  remove: 'Supprimer',
-  confirmRemove: 'Supprimer le compagnon « {id} » ?',
   confirmTitle: "Confirmer l'action",
   cancel: 'Annuler',
   ok: 'Compris',
-  atLeastOne: 'Gardez au moins un compagnon.',
   emptyPets: "Aucun compagnon pour l'instant — cliquez sur « Ajouter un compagnon » pour en créer un.",
   sizeLabel: 'Taille (largeur px)',
   sizeHint: 'La hauteur est automatique = largeur × 9/16.',
@@ -91,7 +72,10 @@ export const fr: Record<Key, string> = {
   marginY: 'Décalage vertical',
   save: 'Enregistrer',
   saveHotkey: 'Ctrl+S / Cmd+S',
-  sync: 'Synchroniser',
+  reload: 'Recharger la config',
+  reloaded: 'Configuration rechargée.',
+  reloadError: 'Impossible de recharger la configuration.',
+  sync: 'Valeurs par défaut',
   confirmSync:
     'Synchroniser ? La configuration par défaut intégrée (tous les champs + commentaires) remplacera la configuration utilisateur ; vos personnalisations actuelles seront perdues.',
   corruptTitle: 'Configuration utilisateur corrompue — non enregistrée',
@@ -121,26 +105,9 @@ export const fr: Record<Key, string> = {
   retry: 'Réessayer',
   invalid: "Vérifiez votre saisie : la taille doit être positive ; les marges peuvent être n'importe quel nombre.",
   busy: 'Enregistrement…',
-  extraPetsHint:
-    "{n} autre(s) type(s) proviennent de fichiers du dossier pet/ (<nom>-config.json + <nom>-animation/) ; basculez dessus dans la ligne « Types » ci-dessus. L'enregistrement écrit dans la configuration propre à chaque pack, jamais dans main-config.jsonc.",
-  kindLabel: 'Types',
-  kindMain: 'Intégré',
-  lastOfKind:
-    "« {entry} » n'a plus que ce compagnon — le supprimer ferait disparaître tout le type. Pour le retirer complètement, supprimez les fichiers du pack.",
-  savePartial:
-    "Compagnons principaux enregistrés, mais {names} n'ont pas pu être écrits : vérifiez que la configuration du pack est valide et que le dossier est accessible en écriture.",
-  notifyToggle: 'Notifications système',
-  notifyToggleHint:
-    "Notifications du système d'exploitation (en bas à droite du bureau) pour la fin d'une conversation, les échecs, les demandes de permission et les questions. Par défaut, uniquement lorsque cette fenêtre n'a pas le focus.",
-  notifyWhenFocusedToggle: 'Notifier aussi au premier plan',
-  notifyWhenFocusedToggleHint:
-    "Affiche les notifications et lit les lignes d'état du travail même lorsque cette page est visible et que la fenêtre a le focus. Désactivé par défaut — activez-le pour ne pas manquer les fins et les échecs pendant que vous regardez la fenêtre.",
   nameTooltipToggle: 'Nom au survol',
   nameTooltipToggleHint:
     "Affiche le nom au survol du compagnon (remplace l'info-bulle native). Désactivé = seulement le compagnon : zone de clic, glisser et menu contextuel inchangés, et le nom accessible (aria-label) est conservé. Vaut pour le navigateur et la fenêtre de bureau.",
-  automationSilentToggle: 'Tâches planifiées en silence',
-  automationSilentToggleHint:
-    'Les tours lancés par une tâche planifiée restent totalement silencieux : aucun état de travail, aucune voix, aucune notification. Vos propres messages ne sont pas concernés. Désactivé par défaut.',
   clickSoundToggle: 'Son au clic',
   clickSoundToggleHint:
     "Joue le son intégré (assets/sound/click-duck.wav, volume 0,5) quand on clique sur un compagnon ; les clics répétés en moins de 100 ms ne sonnent qu'une fois, donc plusieurs compagnons ne se superposent jamais. Désactivez-le pour un silence total. Écrit dans la configuration utilisateur avec « Enregistrer ».",
@@ -191,15 +158,6 @@ export const fr: Record<Key, string> = {
   voiceVolumeLabel: 'Volume',
   voiceVolumeHint:
     'Volume de lecture en décimal 0–1 : 1 correspond au volume maximal (100 %), 0 coupe le son. Seule l’intensité change et l’audio n’est pas resynthétisé, donc le régler ne coûte rien de plus. Les quatre types de parole partagent ce même volume.',
-  menuTitle: 'Menu contextuel',
-  menuHint:
-    "Premier niveau uniquement : un clic masque, un autre le remet à la fin ; faites glisser la poignée ⠿ pour réordonner. Les pools d'actions et les images ne changent pas.",
-  menuSummary: '{n} affichés',
-  menuShown: 'Affichés',
-  menuHidden: 'Masqués',
-  menuReset: 'Rétablir',
-  menuDesktop: 'Bureau',
-  menuGrip: 'Glisser pour réordonner',
   cardReset: 'Rétablir les valeurs',
   confirmReset:
     'Rétablir les valeurs ? Les champs de cette carte reviendront aux valeurs par défaut intégrées et seront enregistrés immédiatement ; vos modifications sur cette carte seront perdues.',
@@ -294,15 +252,6 @@ export const fr: Record<Key, string> = {
   chatImageLimitHint:
     'Nombre maximal de mèmes proposés au modèle pendant la discussion (« N premiers » = les N premières entrées de la configuration ; déplacez en tête celles que vous voulez voir partir en priorité). Toute la liste est jointe à chaque message et les tokens croissent linéairement avec le nombre, donc une longue liste coûte cher ; la limiter aux N premières restreint le choix du modèle à celles-là. 0 = aucune limite (tout envoyer). Valeur intégrée par défaut : 10. Valeur globale par défaut, partagée par tous les compagnons (un pet pack peut la remplacer dans son propre fichier de type). Discussion uniquement — un murmure ne porte que le mème tiré.',
   invalidChatImageLimit: "Vérifiez la limite d'images de discussion : il faut un nombre ≥ 0 (0 = aucune limite).",
-  notifyTest: 'Tester la notification',
-  notifyTestOk: 'Notification de test envoyée — regardez en bas à droite de votre bureau.',
-  notifyDenyUnsupported:
-    "Les notifications système ne sont pas prises en charge dans cet environnement (pas d'API Notification).",
-  notifyDenyBlocked: "L'autorisation de notification est bloquée par le navigateur.",
-  notifyDenyRejected: "Vous avez choisi « Bloquer » dans la demande d'autorisation.",
-  notifyDenyError: "Échec de la demande d'autorisation",
-  notifyGuide:
-    "Marche à suivre : cliquez sur l'icône 🔒/ⓘ à gauche de la barre d'adresse → « Paramètres du site » → « Notifications » → choisissez « Autoriser », puis rafraîchissez la page et réessayez.",
   storageTitle: 'Désinstallation et stockage',
   storageHint:
     'Tous les emplacements où ce plugin écrit sur la machine. Supprimer les caches est sans risque (ils sont retéléchargés / reconstruits) ; supprimer les « données utilisateur du plugin » fait perdre la configuration et la mémoire de discussion.',

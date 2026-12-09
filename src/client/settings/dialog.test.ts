@@ -36,11 +36,10 @@ const buttons = (tree: unknown): Node[] =>
   flatten(tree).filter((node) => node.tag === 'button' && node.props.type === 'button');
 
 /** 渲染一个场景，返回节点树与回调计数。 */
-function render(dialog: Exclude<DialogState, null>, selId = 'pet-2'): { tree: unknown; calls: string[] } {
+function render(dialog: Exclude<DialogState, null>): { tree: unknown; calls: string[] } {
   const calls: string[] = [];
   const props: DialogProps = {
     dialog,
-    selId,
     onDismiss: () => calls.push('dismiss'),
     onConfirm: () => calls.push('confirm'),
   };
@@ -48,31 +47,6 @@ function render(dialog: Exclude<DialogState, null>, selId = 'pet-2'): { tree: un
 }
 
 describe('SettingsDialog —— 确认弹窗', () => {
-  test('删除：带宠物 id，取消 + 危险色确认', () => {
-    const { tree } = render({ kind: 'remove' }, 'pet-2');
-    assert.ok(texts(tree).includes('confirmRemove'), '文案走 confirmRemove（内含 {id} 占位）');
-    assert.ok(texts(tree).includes('confirmTitle'));
-    const all = buttons(tree);
-    assert.equal(all.length, 2);
-    assert.equal(all[1].props.className, 'dsh-crypto-pet-cfg__btn is-danger');
-  });
-
-  test('只剩一只：只给「知道了」，没有确认按钮', () => {
-    const { tree } = render({ kind: 'lastOne' });
-    const all = buttons(tree);
-    assert.equal(all.length, 1);
-    assert.equal(all[0].props.children, 'ok');
-    assert.ok(texts(tree).includes('atLeastOne'));
-  });
-
-  test('某种类只剩一只：也只给「知道了」，文案带出种类名', () => {
-    const { tree } = render({ kind: 'lastOfKind', entry: 'glm' });
-    const all = buttons(tree);
-    assert.equal(all.length, 1, '没有可确认的动作');
-    assert.equal(all[0].props.children, 'ok');
-    assert.ok(texts(tree).includes('lastOfKind'), '文案走 lastOfKind（内含 {entry} 占位）');
-  });
-
   test('同步：确认按钮是主色（不是危险色）', () => {
     const { tree } = render({ kind: 'sync' });
     const all = buttons(tree);
@@ -97,15 +71,11 @@ describe('SettingsDialog —— 确认弹窗', () => {
   });
 
   test('取消、知道了、点遮罩都只关闭；确认才回调', () => {
-    const remove = render({ kind: 'remove' });
-    (buttons(remove.tree)[0].props.onClick as () => void)();
-    assert.deepEqual(remove.calls, ['dismiss']);
+    const cancel = render({ kind: 'sync' });
+    (buttons(cancel.tree)[0].props.onClick as () => void)();
+    assert.deepEqual(cancel.calls, ['dismiss']);
 
-    const lastOne = render({ kind: 'lastOne' });
-    (buttons(lastOne.tree)[0].props.onClick as () => void)();
-    assert.deepEqual(lastOne.calls, ['dismiss']);
-
-    const confirm = render({ kind: 'remove' });
+    const confirm = render({ kind: 'sync' });
     (buttons(confirm.tree)[1].props.onClick as () => void)();
     assert.deepEqual(confirm.calls, ['confirm'], '确认按钮不得顺带关闭（由外壳决定）');
   });

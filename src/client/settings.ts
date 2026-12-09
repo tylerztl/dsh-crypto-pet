@@ -12,7 +12,6 @@ import type { MemoryConfig } from '../shared/memory.ts';
 import { DEFAULT_PHYSICS } from '../shared/physics.ts';
 import type { FontConfig, ModelSelection, PhysicsParams, Weights } from '../shared/types.ts';
 import type { FunctionComponent } from 'react';
-import { requestNotificationPermission } from './notify.ts';
 import { injectSettingsCss } from './settings/css.ts';
 import { type Feedback, makeActions } from './settings/actions.ts';
 import { petBridge } from './settings/bridge.ts';
@@ -20,7 +19,6 @@ import { type MergedConfig, readConfigEntries, readMainConfig, type SaveFields }
 import { type DialogState, makeDialog } from './settings/dialog.ts';
 import { makeFontCard } from './settings/font-card.ts';
 import { makeGlobalCard, type GlobalFlagKey, type GlobalFlags } from './settings/global-card.ts';
-import { makeMenuCard } from './settings/menu-card.ts';
 import { makeLoadStatus } from './settings/load-status.ts';
 import { makeMemoryCard } from './settings/memory-card.ts';
 import {
@@ -34,21 +32,17 @@ import { makeMobileCard } from './settings/mobile-card.ts';
 import { makeMotionCard } from './settings/motion-card.ts';
 import { makeModelPicker } from './settings/picker/index.ts';
 import { makeVoicePicker } from './settings/picker/voice-picker.ts';
-import { runNotificationTest } from './settings/notify-test.ts';
 import { makePathsCards } from './settings/paths-cards.ts';
 import { makePetCard } from './settings/pet-card.ts';
 import { uploadPetAvatar } from './settings/avatar-upload.ts';
 import { createWriteFlow } from './settings/config/index.ts';
 import { createDefaults } from './settings/defaults.ts';
 import { makePhysicsCard } from './settings/physics-card.ts';
-import { makeShortcutsCard } from './settings/shortcuts-card.ts';
 import { attachTipLayer } from './settings/tip-layer.ts';
-import type { ShortcutHost } from './app-shortcut.ts';
 import type { SettingsRuntime } from './settings/runtime.ts';
 import { useConfigLoad } from './settings/config/index.ts';
 import { usePetList } from './settings/use-pet-list.ts';
 import { useRemoteData } from './settings/use-remote-data.ts';
-import { makeUiKit } from './settings/ui.ts';
 import { makeVoiceCard, type VoiceCardDefaults, type VoiceOption } from './settings/voice-card.ts';
 import { DEFAULT_WEIGHTS } from '../shared/weights.ts';
 
@@ -65,16 +59,38 @@ export { petBridge };
  * @param ctx - 客户端上下文：只用于读用户改绑后的快捷键键位。
  * @returns 设置页组件；`close` 由设置页外壳提供，本页未使用。
  */
-export function makePetConfigSection(
-  rt: SettingsRuntime,
-  ctx: ShortcutHost,
-): FunctionComponent<{ close?: () => void }> {
+/** 设置分区：左侧锚点与观察器共用同一份顺序。 */
+const GROUP_IDS = ['basic', 'appearance', 'ai', 'physics', 'preference'] as const;
+type GroupId = (typeof GROUP_IDS)[number];
+
+/** 分区标题的字典键。 */
+const GROUP_LABELS: Readonly<Record<GroupId, string>> = {
+  basic: 'groupBasic',
+  appearance: 'groupAppearance',
+  ai: 'groupAi',
+  physics: 'groupPhysics',
+  preference: 'groupPreference',
+};
+
+/** 从节点向上找真正的滚动容器（设置页在 main 内，不能假设 window 滚动）。 */
+function nearestScrollContainer(start: HTMLElement | null): HTMLElement | null {
+  let node = start;
+  while (node !== null) {
+    const overflowY = getComputedStyle(node).overflowY;
+    if (overflowY === 'auto' || overflowY === 'scroll') return node;
+    node = node.parentElement;
+  }
+  return null;
+}
+
+export function makePetConfigSection(rt: SettingsRuntime): FunctionComponent<{
+  onReload?: () => Promise<boolean> | boolean;
+  onDirtyChange?: (dirty: boolean) => void;
+}> {
   const { h, useState, useEffect, useRef, useCallback, t } = rt;
 
   // 样式注入幂等，重复渲染不会重复插入。
   injectSettingsCss();
-
-  const { q } = makeUiKit({ h, t });
 
   // 卡片在 settings/ 里各自成文件，这里只造一次实例：组件类型必须跨渲染稳定，
   // 否则选择器的浮层状态（打开 / 搜索词 / 高亮）每次渲染都会丢。
@@ -82,14 +98,12 @@ export function makePetConfigSection(
   const VoicePicker = makeVoicePicker({ h, useState, useEffect, useRef });
   const PetCard = makePetCard(rt);
   const GlobalCard = makeGlobalCard(rt);
-  const MenuCard = makeMenuCard(rt);
   const MemoryCard = makeMemoryCard(rt);
   const VoiceCard = makeVoiceCard(rt, VoicePicker);
   const FontCard = makeFontCard(rt);
   const ModelCard = makeModelCard(rt, ModelPicker);
   const PhysicsCard = makePhysicsCard(rt);
   const MotionCard = makeMotionCard(rt);
-  const ShortcutsCard = makeShortcutsCard(rt, ctx);
   const MobileCard = makeMobileCard(rt);
   const Actions = makeActions(rt);
   const { ConfigMetaCard, StorageCard } = makePathsCards(rt);
@@ -98,17 +112,24 @@ export function makePetConfigSection(
   // 「恢复默认」用的内置默认值：编译期没有第二份，装配时向宿主取一次。
   const useDefaults = createDefaults({ useState, useEffect });
 
-  return function PetConfigSection() {
+  return function PetConfigSection(props: {
+    onReload?: () => Promise<boolean> | boolean;
+    onDirtyChange?: (dirty: boolean) => void;
+  }) {
     const [saving, setBusy] = useState(false);
+    const [activeGroup, setActiveGroup] = useState<GroupId>('basic');
     const [msg, setMsg] = useState<Feedback>({ kind: '', text: '' });
+    const dirtyRef = useRef(false);
+    const baselineRef = useRef('');
     // 权限申请的反馈，就地显示在按钮旁，与保存反馈分离。
-    const [permMsg, setPermMsg] = useState<Feedback>({ kind: '', text: '' });
     // 设置页根节点：Ctrl+S 只在它可见时接管（DSH 若在别的设置页保持本组件挂载，不能把别人的快捷键抢走）
     const rootRef = useRef<HTMLElement | null>(null);
-    // 确认 / 提示弹窗：remove 删除宠物、lastOne 只剩一只删不了、sync 同步覆盖、corrupt 用户配置已损坏。
+    const navRef = useRef<HTMLElement | null>(null);
+    const spacerRef = useRef<HTMLDivElement | null>(null);
+    // 确认 / 提示弹窗：sync 同步覆盖、reset 恢复默认、corrupt 用户配置已损坏。
     const [dialog, setDialog] = useState<DialogState>(null);
     // 宠物列表的增删改与选中项都在 settings/use-pet-list.ts：列表覆盖全部条目（main + 文件宠物）。
-    const { pets, mainPets, selId, entryPrompt, update, replace, packWrites } = usePetList(rt, setDialog);
+    const { pets, mainPets, selId, entryPrompt, update, replace } = usePetList(rt);
     // 一次性拉取的宿主数据：落盘位置（两张路径卡）与候选模型清单（下拉框）。
     const { paths, catalog, catalogFailed } = useRemoteData(rt);
     // 内置默认值：读不到就是 null，卡片据此禁用「恢复默认」。
@@ -173,17 +194,13 @@ export function makePetConfigSection(
     // 系统通知总开关：与其余全局开关同构，切换只改本地状态、随「保存」整包写入。
     // 不做即时写入：PUT /config 会重启桌面 Helper，全部桌面宠物窗口重建（拖拽落点清空、宠物跳回角落）。
     // 引擎重读放在保存成功后（persist 里调 reloadNotifications），保存后即时生效、无需刷新。
-    const [notifyEnabled, setNotifyEnabled] = useState(true);
     // 前台聚焦时也提醒：默认关（维持「不打扰」），与通知开关相邻，随「保存」整包写入。
-    const [notifyWhenFocused, setNotifyWhenFocused] = useState(false);
     // 点击音效开关：同通知开关，随「保存」整包写入；初值 true 是内置默认，加载效应会用成品值覆盖。
     const [clickSound, setClickSound] = useState(true);
     // 悬浮显示名字（全局）：缺键按显示处理，随「保存」整包写入；初值 true 是内置默认。
     const [nameTooltip, setNameTooltip] = useState(true);
     // 自动化任务静默（全局）：定时任务投递开启的轮次不写状态、不弹通知；手动轮不受影响。
-    const [automationSilent, setAutomationSilent] = useState(false);
     // 一级右键菜单的选显与顺序（条目级）：空数组 = 默认，随「保存」整包写入。
-    const [menu, setMenu] = useState<readonly string[]>([]);
     // 表情包配图开关（全局）：切换只改本地状态，随「保存」一起提交。
     const [whisperImage, setWhisperImage] = useState(false);
     const [chatImage, setChatImage] = useState(false);
@@ -242,12 +259,8 @@ export function makePetConfigSection(
         const patch = readMainConfig(merged);
         if (entries === null || patch === null) throw new Error('Invalid config response');
         replace(entries);
-        if (patch.notificationsEnabled !== undefined) setNotifyEnabled(patch.notificationsEnabled);
-        if (patch.notifyWhenFocused !== undefined) setNotifyWhenFocused(patch.notifyWhenFocused);
         if (patch.clickSoundEnabled !== undefined) setClickSound(patch.clickSoundEnabled);
         if (patch.nameTooltipEnabled !== undefined) setNameTooltip(patch.nameTooltipEnabled);
-        if (patch.automationSilent !== undefined) setAutomationSilent(patch.automationSilent);
-        if (patch.menu !== undefined) setMenu(patch.menu);
         if (patch.whisperImageEnabled !== undefined) setWhisperImage(patch.whisperImageEnabled);
         if (patch.chatImageEnabled !== undefined) setChatImage(patch.chatImageEnabled);
         if (patch.chatAnimationEnabled !== undefined) setChatAnimation(patch.chatAnimationEnabled);
@@ -273,27 +286,76 @@ export function makePetConfigSection(
     // 配置没就绪（加载中 / 失败）时整页只读，避免在占位值上编辑再保存回去。
     const { loadState, retry } = useConfigLoad(rt, applyConfig);
     const busy = saving || loadState !== 'ready';
+    // 滚动时高亮左侧锚点：以分组标题越过滚动区上方 140px 线为准。
+    useEffect(() => {
+      const root = rootRef.current;
+      if (root === null) return;
+      const scroller = nearestScrollContainer(root.parentElement);
+      let frame = 0;
+      const sync = () => {
+        frame = 0;
+        // 以左侧导航标题所在高度为基准：标题越过这条线才算进入该分区。
+        const line = navRef.current?.getBoundingClientRect().top ?? 8;
+        let current: GroupId = 'basic';
+        for (const id of GROUP_IDS) {
+          const node = document.getElementById('pet-cfg-' + id);
+          if (node !== null && node.getBoundingClientRect().top <= line) current = id;
+        }
+        setActiveGroup(current);
+      };
+      const onScroll = () => {
+        if (frame === 0) frame = requestAnimationFrame(sync);
+      };
+      scroller?.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', onScroll);
+      sync();
+      return () => {
+        scroller?.removeEventListener('scroll', onScroll);
+        window.removeEventListener('resize', onScroll);
+        if (frame !== 0) cancelAnimationFrame(frame);
+      };
+    }, [loadState]);
 
-    // 切换系统通知：只改本地状态（开启时顺带借这次用户手势申请权限），配置在点「保存」时整包写入。
-    const toggleNotify = async (v: boolean) => {
-      setNotifyEnabled(v);
-      // 开启时借用户手势申请系统通知权限（无手势的自动申请可能被浏览器静默压制）。
-      if (v) await requestNotificationPermission();
-    };
-
-    // 「测试弹窗」：先拿权限再发一条测试通知，理由与引导就地显示。
-    const testNotification = () => void runNotificationTest({ t, report: setPermMsg });
+    // 末尾留白按需计算：只补到「偏好」能对齐导航标题为止，避免固定大留白。
+    useEffect(() => {
+      const root = rootRef.current;
+      const spacer = spacerRef.current;
+      if (root === null || spacer === null) return;
+      const preference = document.getElementById('pet-cfg-preference');
+      const scroller = nearestScrollContainer(root.parentElement);
+      if (preference === null || scroller === null) return;
+      let frame = 0;
+      const sync = () => {
+        frame = 0;
+        const below = spacer.getBoundingClientRect().top - preference.getBoundingClientRect().top;
+        const needed = Math.max(0, scroller.clientHeight - below + 24);
+        const current = Number.parseFloat(spacer.style.height || '0');
+        if (Math.abs(current - needed) > 1) spacer.style.height = needed + 'px';
+      };
+      const onResize = () => {
+        if (frame === 0) frame = requestAnimationFrame(sync);
+      };
+      const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(onResize);
+      observer?.observe(root);
+      window.addEventListener('resize', onResize);
+      sync();
+      return () => {
+        observer?.disconnect();
+        window.removeEventListener('resize', onResize);
+        if (frame !== 0) cancelAnimationFrame(frame);
+      };
+    }, [loadState, paths]);
 
     // 单宠物：只有 main 一只；selId 由同步/载入维护。
     const cur = pets.find((p) => p.id === selId) ?? pets[0] ?? null;
-    // 头像只能属于 pet pack：main（含没有 assetRoot 的实例）用插件默认 logo，不给上传入口。
-    const avatarEditable = cur !== null && cur.assetRoot !== undefined && cur.assetRoot !== 'main';
+    // 单宠物也允许自定义头像；没上传过时接口回退插件默认 logo。
+    const avatarEditable = cur !== null;
 
     /** 上传当前宠物的头像：直接落盘、不经过「保存」——头像不是配置字段，改完不必再点保存。
      *  归属看素材根（文件宠物是目录前缀，同一素材根的多只实例共用一张）。 */
     const uploadAvatar = (file: File): void => {
       if (cur === null) return;
-      const assetRoot = cur.assetRoot ?? '';
+      const assetRoot = cur.assetRoot ?? 'main';
       setAvatarBusy(true);
       void (async () => {
         try {
@@ -317,11 +379,8 @@ export function makePetConfigSection(
 
     // 全局开关的当前值：卡片各认自己那几项，键名与成品配置字段同名。
     const globalFlags: GlobalFlags = {
-      notificationsEnabled: notifyEnabled,
-      notifyWhenFocused,
       clickSoundEnabled: clickSound,
       nameTooltipEnabled: nameTooltip,
-      automationSilent,
       confineToScreen: confineScreen,
       trayEnabled,
     };
@@ -331,14 +390,11 @@ export function makePetConfigSection(
       chatAnimationEnabled: chatAnimation,
     };
 
-    // 通知开关要借用户手势申请权限，其余七个是纯 setState；统一成「键名 → setter」的查表，避免长 switch。
+    // 统一成「键名 → setter」的查表，避免长 switch。
     // 两束开关共用这张表：键名到 setter 的映射只写一遍，卡片只管回传键名。
     const flagSetters: Record<GlobalFlagKey | ChatFlagKey, (value: boolean) => void> = {
-      notificationsEnabled: (value) => void toggleNotify(value),
-      notifyWhenFocused: setNotifyWhenFocused,
       clickSoundEnabled: setClickSound,
       nameTooltipEnabled: setNameTooltip,
-      automationSilent: setAutomationSilent,
       confineToScreen: setConfineScreen,
       trayEnabled: setTrayEnabled,
       whisperImageEnabled: setWhisperImage,
@@ -366,51 +422,85 @@ export function makePetConfigSection(
 
     // 写路径在 settings/write-flow.ts：保存、请求同步与「确认」派发都走同一条校验与落盘。
     // 传的是回调而不是值——save 每次渲染重建，捕获状态会拿旧值存盘。
+    const readFields = (): SaveFields => ({
+      // PUT /config 只写用户主配置：只能提交 main 层实例，pack 实例走 POST /pet-config。
+      pets: mainPets,
+      clickSoundEnabled: clickSound,
+      nameTooltipEnabled: nameTooltip,
+      whisperImageEnabled: whisperImage,
+      chatImageEnabled: chatImage,
+      chatAnimationEnabled: chatAnimation,
+      confineToScreen: confineScreen,
+      trayEnabled,
+      voiceEnabled,
+      // 空串 = 还没加载到成品值：不提交，免得用一个本地猜的音色覆盖配置
+      ...(voiceName === '' ? {} : { voiceName }),
+      voiceVolume,
+      voiceWhisperEnabled,
+      // 空串 = 还没加载到成品值：不提交，免得用一个本地猜的识别实现覆盖配置
+      ...(speechProvider === '' ? {} : { speechProvider }),
+      // 记忆实现与参数整段提交；provider 或地址为空 = 还没加载到成品值，不提交，免得覆盖配置
+      ...(memory.provider === '' || memory.powercontext.endpoint === '' ? {} : { memory }),
+      // 城市覆盖与上面两项不同：空串是有效值（= 恢复自动定位），必须照常提交
+      physics,
+      whisperModel,
+      chatModel,
+      chatMemoryRounds: chatMemory,
+      chatImageLimit,
+      font,
+      animationWeights: weights,
+    });
+
     const write = createWriteFlow({
-      fields: () => ({
-        // PUT /config 只写用户主配置：只能提交 main 层实例，pack 实例走 POST /pet-config。
-        pets: mainPets,
-        notificationsEnabled: notifyEnabled,
-        notifyWhenFocused,
-        clickSoundEnabled: clickSound,
-        nameTooltipEnabled: nameTooltip,
-        automationSilent,
-        menu,
-        whisperImageEnabled: whisperImage,
-        chatImageEnabled: chatImage,
-        chatAnimationEnabled: chatAnimation,
-        confineToScreen: confineScreen,
-        trayEnabled,
-        voiceEnabled,
-        // 空串 = 还没加载到成品值：不提交，免得用一个本地猜的音色覆盖配置
-        ...(voiceName === '' ? {} : { voiceName }),
-        voiceVolume,
-        voiceWhisperEnabled,
-        // 空串 = 还没加载到成品值：不提交，免得用一个本地猜的识别实现覆盖配置
-        ...(speechProvider === '' ? {} : { speechProvider }),
-        // 记忆实现与参数整段提交；provider 或地址为空 = 还没加载到成品值，不提交，免得覆盖配置
-        ...(memory.provider === '' || memory.powercontext.endpoint === '' ? {} : { memory }),
-        // 城市覆盖与上面两项不同：空串是有效值（= 恢复自动定位），必须照常提交
-        physics,
-        whisperModel,
-        chatModel,
-        chatMemoryRounds: chatMemory,
-        chatImageLimit,
-        font,
-        animationWeights: weights,
-      }),
+      fields: readFields,
       busy: () => busy,
       setBusy,
       setMsg,
       setDialog,
       dialog: () => dialog,
       applyConfig,
-      packWrites,
       userFile: () => paths?.user ?? '',
       t,
-      // 单宠物：没有删除入口；保留回调形状，删除确认不会出现。
-      onRemove: () => {},
     });
+
+    // 未保存变更：与进入页面时的表单快照比对，变化时通知页面拦截切页。
+    useEffect(() => {
+      if (loadState !== 'ready') return;
+      const snapshot = JSON.stringify(readFields());
+      if (baselineRef.current === '') {
+        baselineRef.current = snapshot;
+        props.onDirtyChange?.(false);
+        return;
+      }
+      const next = snapshot !== baselineRef.current;
+      if (next === dirtyRef.current) return;
+      dirtyRef.current = next;
+      props.onDirtyChange?.(next);
+    });
+
+    // 保存 / 默认配置成功后，当前表单就是新基线。
+    useEffect(() => {
+      if (msg.kind !== 'ok' || msg.text !== t('saved')) return;
+      baselineRef.current = JSON.stringify(readFields());
+      if (!dirtyRef.current) return;
+      dirtyRef.current = false;
+      props.onDirtyChange?.(false);
+    }, [msg.kind, msg.text]);
+
+    /** 重载配置：不写盘，只让宿主重新读文件并重启 Helper；结果就地反馈。 */
+    const handleReload = async (): Promise<void> => {
+      if (busy) return;
+      setBusy(true);
+      setMsg({ kind: '', text: '' });
+      try {
+        const ok = props.onReload === undefined ? false : await props.onReload();
+        setMsg(ok ? { kind: 'ok', text: t('reloaded') } : { kind: 'err', text: t('reloadError') });
+      } catch (error) {
+        setMsg({ kind: 'err', text: error instanceof Error ? error.message : t('reloadError') });
+      } finally {
+        setBusy(false);
+      }
+    };
 
     // 每张卡的「恢复默认」共用一条路径：卡片只发默认值，先弹确认，确认后才填表并立即保存一次。
     // 补丁暂存在这里，弹窗只负责问与答。
@@ -437,14 +527,11 @@ export function makePetConfigSection(
       apply?.();
     };
 
-    // 全局开关卡：七个开关与配置字段同名。
+    // 全局开关卡：四个开关与配置字段同名。
     const resetGlobal = (next: GlobalFlags): void => {
       resetCard(() => {
-        setNotifyEnabled(next.notificationsEnabled);
-        setNotifyWhenFocused(next.notifyWhenFocused);
         setClickSound(next.clickSoundEnabled);
         setNameTooltip(next.nameTooltipEnabled);
-        setAutomationSilent(next.automationSilent);
         setConfineScreen(next.confineToScreen);
         setTrayEnabled(next.trayEnabled);
       }, next);
@@ -534,11 +621,8 @@ export function makePetConfigSection(
       defaults === null
         ? null
         : {
-            notificationsEnabled: defaults.notificationsEnabled ?? globalFlags.notificationsEnabled,
-            notifyWhenFocused: defaults.notifyWhenFocused ?? globalFlags.notifyWhenFocused,
             clickSoundEnabled: defaults.clickSoundEnabled ?? globalFlags.clickSoundEnabled,
             nameTooltipEnabled: defaults.nameTooltipEnabled ?? globalFlags.nameTooltipEnabled,
-            automationSilent: defaults.automationSilent ?? globalFlags.automationSilent,
             confineToScreen: defaults.confineToScreen ?? globalFlags.confineToScreen,
             trayEnabled: defaults.trayEnabled ?? globalFlags.trayEnabled,
           };
@@ -568,124 +652,164 @@ export function makePetConfigSection(
           };
 
     // 卡片顺序即阅读顺序：先编辑宠物，再改全局默认，最后是落盘位置与弹窗。
-    return h('section', {
-      ref: rootRef,
-      className: 'dsh-crypto-pet-cfg',
-      style: { maxWidth: '720px' },
+    const groupHead = (id: string, label: string) =>
+      h('div', {
+        key: 'group-' + id,
+        id: 'pet-cfg-' + id,
+        className: 'dsh-crypto-pet-cfg__groupHead',
+        children: [h('h3', { className: 'dsh-crypto-pet-cfg__groupTitle', children: t(label) })],
+      });
+    /** 点击锚点：让分区标题与左侧导航标题同高，而不是滚到页面最顶。 */
+    const jumpToGroup = (id: GroupId): void => {
+      setActiveGroup(id);
+      const node = document.getElementById('pet-cfg-' + id);
+      if (node === null) return;
+      const navTop = navRef.current?.getBoundingClientRect().top ?? 8;
+      const delta = node.getBoundingClientRect().top - navTop;
+      const scroller = nearestScrollContainer(rootRef.current?.parentElement ?? null);
+      if (scroller !== null) {
+        scroller.scrollBy({ top: delta, behavior: 'smooth' });
+      } else {
+        node.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    };
+
+    const nav = h('nav', {
+      ref: navRef,
+      className: 'dsh-crypto-pet-cfg-nav',
+      'aria-label': t('nav'),
+      children: GROUP_IDS.map((id) =>
+        h('button', {
+          key: id,
+          type: 'button',
+          className: 'dsh-crypto-pet-cfg-nav__item' + (activeGroup === id ? ' is-active' : ''),
+          'aria-current': activeGroup === id ? 'true' : undefined,
+          onClick: () => jumpToGroup(id),
+          children: t(GROUP_LABELS[id]),
+        }),
+      ),
+    });
+
+    return h('div', {
+      className: 'dsh-crypto-pet-cfg-shell',
       children: [
-        // 标题：intro 与「额外宠物」说明都收进问号。
-        h('h2', {
-          className: 'dsh-crypto-pet-cfg__title',
-          children: [t('nav'), q(t('intro'))],
-        }),
+        nav,
+        h('section', {
+          ref: rootRef,
+          className: 'dsh-crypto-pet-cfg',
+          style: { maxWidth: '100%' },
+          children: [
+            h(LoadStatus, { loadState, onRetry: retry }),
 
-        h(LoadStatus, { loadState, onRetry: retry }),
+            groupHead('basic', 'groupBasic'),
+            h(PetCard, {
+              pet: cur,
+              busy,
+              entryPrompt,
+              avatarSrc: avatarUrl(cur?.assetRoot ?? '', avatarVersion),
+              avatarBusy,
+              ...(avatarEditable ? { onAvatar: uploadAvatar } : {}),
+              onChange: update,
+            }),
 
-        h(PetCard, {
-          pet: cur,
-          busy,
-          msg,
-          entryPrompt,
-          // 预览与聊天面板同一个地址：内置回默认 logo，所以无需区分「有没有头像」。
-          avatarSrc: avatarUrl(cur?.assetRoot ?? '', avatarVersion),
-          avatarBusy,
-          // 内置条目没有这个能力：不传 onAvatar，卡片就只渲染预览。
-          ...(avatarEditable ? { onAvatar: uploadAvatar } : {}),
-          onChange: update,
-          onSave: () => void write.save(),
-        }),
-        h(GlobalCard, {
-          busy,
-          values: globalFlags,
-          onChange: setGlobalFlag,
-          defaults: defaultsGlobal,
-          onReset: resetGlobal,
-        }),
-        h(VoiceCard, {
-          busy,
-          enabled: voiceEnabled,
-          voiceName,
-          volume: voiceVolume,
-          voices: voiceOptions,
-          whisperEnabled: voiceWhisperEnabled,
-          speechProvider,
-          speechProviders,
-          onSpeechProviderChange: setSpeechProvider,
-          onToggle: setVoiceEnabled,
-          onVoiceChange: setVoiceName,
-          onVolumeChange: setVoiceVolume,
-          onWhisperToggle: setVoiceWhisperEnabled,
-          defaults: defaultsVoice,
-          onReset: resetVoice,
-        }),
-        h(FontCard, { busy, font, onChange: patchFont, defaults: defaults?.font ?? null, onReset: resetFont }),
-        h(ModelCard, {
-          busy,
-          catalog,
-          failed: catalogFailed,
-          whisperModel,
-          chatModel,
-          onModelChange: setModel,
-          chatMemory,
-          chatImageLimit,
-          onChatMemoryChange: setChatMemory,
-          onChatImageLimitChange: setChatImageLimit,
-          values: chatFlags,
-          onFlagChange: setChatFlag,
-          defaults: defaultsModel,
-          onReset: resetModel,
-        }),
-        h(MemoryCard, {
-          busy,
-          provider: memory.provider,
-          providers: memoryProviders,
-          onProviderChange: (provider: string) => patchMemory({ provider }),
-          powercontext: memory.powercontext,
-          onPowerContextChange: patchPowerContext,
-          defaults: defaults?.memory ?? null,
-          onReset: resetMemory,
-        }),
-        h(PhysicsCard, {
-          busy,
-          physics,
-          defaults: defaults?.physics ?? null,
-          onReset: resetPhysics,
-          onChange: patchPhysics,
-        }),
-        h(MotionCard, {
-          busy,
-          weights,
-          onChange: setWeights,
-          defaults: defaults?.animationWeights ?? null,
-          onReset: resetWeights,
-        }),
-        h(MobileCard, {
-          busy,
-          physics,
-          onChange: patchPhysics,
-          defaults: defaults?.physics ?? null,
-          onReset: resetPhysics,
-        }),
-        h(MenuCard, { busy, value: menu, onChange: setMenu }),
-        h(Actions, {
-          busy,
-          msg,
-          permMsg,
-          onSave: () => void write.save(),
-          onSync: write.requestSync,
-          onTestNotification: testNotification,
-        }),
+            groupHead('appearance', 'groupAppearance'),
+            h(VoiceCard, {
+              busy,
+              enabled: voiceEnabled,
+              voiceName,
+              volume: voiceVolume,
+              voices: voiceOptions,
+              whisperEnabled: voiceWhisperEnabled,
+              speechProvider,
+              speechProviders,
+              onSpeechProviderChange: setSpeechProvider,
+              onToggle: setVoiceEnabled,
+              onVoiceChange: setVoiceName,
+              onVolumeChange: setVoiceVolume,
+              onWhisperToggle: setVoiceWhisperEnabled,
+              defaults: defaultsVoice,
+              onReset: resetVoice,
+            }),
 
-        // 保存按钮以下是参考类卡片：只读说明，改不改都不用点保存。
-        h(ShortcutsCard, {}),
+            groupHead('ai', 'groupAi'),
+            h(ModelCard, {
+              busy,
+              catalog,
+              failed: catalogFailed,
+              whisperModel,
+              chatModel,
+              onModelChange: setModel,
+              chatMemory,
+              chatImageLimit,
+              onChatMemoryChange: setChatMemory,
+              onChatImageLimitChange: setChatImageLimit,
+              values: chatFlags,
+              onFlagChange: setChatFlag,
+              defaults: defaultsModel,
+              onReset: resetModel,
+            }),
+            h(MemoryCard, {
+              busy,
+              provider: memory.provider,
+              providers: memoryProviders,
+              onProviderChange: (provider: string) => patchMemory({ provider }),
+              powercontext: memory.powercontext,
+              onPowerContextChange: patchPowerContext,
+              defaults: defaults?.memory ?? null,
+              onReset: resetMemory,
+            }),
 
-        // 落盘位置两张卡都靠 meta，读不到就整块不出现。
-        paths ? h(ConfigMetaCard, { paths }) : null,
-        paths ? h(StorageCard, { paths }) : null,
+            groupHead('physics', 'groupPhysics'),
+            h(MotionCard, {
+              busy,
+              weights,
+              onChange: setWeights,
+              defaults: defaults?.animationWeights ?? null,
+              onReset: resetWeights,
+            }),
+            h(PhysicsCard, {
+              busy,
+              physics,
+              defaults: defaults?.physics ?? null,
+              onReset: resetPhysics,
+              onChange: patchPhysics,
+            }),
+            h(MobileCard, {
+              busy,
+              physics,
+              onChange: patchPhysics,
+              defaults: defaults?.physics ?? null,
+              onReset: resetPhysics,
+            }),
 
-        dialog
-          ? h(SettingsDialog, { dialog, selId, onDismiss: () => setDialog(null), onConfirm: confirmDialog })
-          : null,
+            groupHead('preference', 'groupPreference'),
+            h(GlobalCard, {
+              busy,
+              values: globalFlags,
+              onChange: setGlobalFlag,
+              defaults: defaultsGlobal,
+              onReset: resetGlobal,
+            }),
+
+            h(FontCard, { busy, font, onChange: patchFont, defaults: defaults?.font ?? null, onReset: resetFont }),
+
+            h(Actions, {
+              busy,
+              msg,
+              onSave: () => void write.save(),
+              onReload: () => void handleReload(),
+              onSync: write.requestSync,
+            }),
+
+            paths ? h(ConfigMetaCard, { paths }) : null,
+            paths ? h(StorageCard, { paths }) : null,
+
+            dialog ? h(SettingsDialog, { dialog, onDismiss: () => setDialog(null), onConfirm: confirmDialog }) : null,
+
+            // 末尾留白：让最后一个分区也能滚到导航线，避免点「偏好」贴不到顶。
+            h('div', { key: 'spacer', ref: spacerRef, className: 'dsh-crypto-pet-cfg__spacer' }),
+          ],
+        }),
       ],
     });
   };

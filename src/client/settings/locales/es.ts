@@ -5,8 +5,11 @@ import type { Key } from './zh.ts';
 
 export const es: Record<Key, string> = {
   nav: 'Configuración de mascotas',
-  intro:
-    'Gestiona varias mascotas: cada una tiene su propio tamaño y posición (se aplica al instante después de guardar).',
+  groupBasic: 'Visualización',
+  groupPreference: 'Preferencias',
+  groupAppearance: 'Voz',
+  groupAi: 'Modelos',
+  groupPhysics: 'Movimiento',
   // 卡片标题与卡片级说明；说明统一进问号气泡。
   petCardTitle: 'Mascota',
   avatarLabel: 'Avatar',
@@ -28,36 +31,14 @@ export const es: Record<Key, string> = {
   // 「/」命令菜单的行标题（图标由 app.ts 经 command-faces.ts 补上）。
   'cmd.chat': 'Chat',
   'cmd.pet': 'Mascota',
-  'cmd.balance': 'Saldo',
   'shortcut.open': 'Abrir el chat de la mascota',
   'shortcut.chat': 'Abrir la ventana de chat',
   'shortcut.hear': 'Entrada de voz',
   'shortcut.capture': 'Captura de pantalla al chat',
-  shortcutCardTitle: 'Atajos',
-  shortcutCardHint: 'Al expandir hay dos grupos: atajos de la mascota y atajos globales.',
-  shortcutRowChat: 'Abrir chat',
-  shortcutRowHold: 'Mantener para hablar',
-  shortcutRowHear: 'Entrada de voz',
-  shortcutRowCapture: 'Captura de pantalla',
-  shortcutRowPaste: 'Pegar imagen',
-  shortcutRowTodo: 'Tareas',
-  shortcutRowSleep: 'Dormir / despertar',
-  shortcutRowDisplay: 'Posición de visualización',
-  shortcutRowSidebar: 'Abrir el chat lateral',
-  shortcutGroupPet: 'Atajos de la mascota',
-  shortcutGroupPetHint:
-    'En la web basta con pasar el puntero sobre la mascota. En la ventana del escritorio hay que hacer clic en la mascota para que reciba el foco del teclado.',
-  shortcutGroupGlobal: 'Atajos globales',
-  shortcutGroupGlobalHint:
-    'Los distribuye DSH en la web y en la ventana del escritorio; se cambian en Ajustes → General → Atajos.',
-  petsLabel: 'Mascotas',
   add: 'Agregar mascota',
-  remove: 'Eliminar',
-  confirmRemove: '¿Eliminar la mascota "{id}"?',
   confirmTitle: 'Confirmar acción',
   cancel: 'Cancelar',
   ok: 'Entendido',
-  atLeastOne: 'Debe quedar al menos una mascota.',
   emptyPets: 'Aún no hay mascotas; haz clic en "Agregar mascota" para crear una.',
   sizeLabel: 'Tamaño (ancho px)',
   sizeHint: 'La altura es automática = ancho × 9/16.',
@@ -92,7 +73,10 @@ export const es: Record<Key, string> = {
   marginY: 'Margen vertical',
   save: 'Guardar',
   saveHotkey: 'Ctrl+S / Cmd+S',
-  sync: 'Sincronizar',
+  reload: 'Recargar config',
+  reloaded: 'Configuración recargada.',
+  reloadError: 'No se pudo recargar la configuración.',
+  sync: 'Valores predeterminados',
   confirmSync:
     '¿Sincronizar? Esto sobrescribe la configuración del usuario con la configuración predeterminada incluida (todos los campos + comentarios); las personalizaciones actuales se perderán.',
   corruptTitle: 'La configuración del usuario está dañada; no se guardó',
@@ -122,26 +106,9 @@ export const es: Record<Key, string> = {
   retry: 'Reintentar',
   invalid: 'Revisa los datos: el tamaño debe ser positivo; los márgenes pueden ser cualquier número.',
   busy: 'Guardando…',
-  extraPetsHint:
-    'Otras {n} variantes provienen de archivos del directorio pet/ (<nombre>-config.json + <nombre>-animation/). Cambia a ellas en la fila Tipos de arriba; Guardar escribe en la configuración de cada pack, nunca en main-config.jsonc.',
-  kindLabel: 'Tipos',
-  kindMain: 'Integrado',
-  lastOfKind:
-    '«{entry}» solo tiene esta mascota; si la eliminas, desaparece todo el tipo. Para quitarlo por completo, borra los archivos del pack de la mascota.',
-  savePartial:
-    'Las mascotas principales se guardaron, pero {names} no se pudo escribir de vuelta: revisa que la configuración del pack sea válida y que el directorio tenga permisos de escritura.',
-  notifyToggle: 'Notificaciones del sistema',
-  notifyToggleHint:
-    'Avisos del sistema operativo (abajo a la derecha del escritorio) al completarse una conversación, si falla la generación, cuando se solicita permiso o cuando hay que elegir. Por defecto solo mientras esta ventana no tiene el foco.',
-  notifyWhenFocusedToggle: 'Avisar también con el foco',
-  notifyWhenFocusedToggleHint:
-    'Muestra avisos y lee el estado del trabajo también cuando esta página está visible y la ventana tiene el foco. Desactivado por defecto: actívalo si no quieres perderte finalizaciones y errores mientras miras la ventana.',
   nameTooltipToggle: 'Nombre al pasar el cursor',
   nameTooltipToggleHint:
     'Muestra el nombre al pasar el cursor por la mascota (sustituye el aviso nativo). Al apagarlo solo queda la mascota: el área de clic, el arrastre y el menú contextual no cambian, y el nombre accesible (aria-label) se conserva. Se aplica al navegador y a la ventana de escritorio.',
-  automationSilentToggle: 'Silenciar tareas programadas',
-  automationSilentToggleHint:
-    'Las rondas iniciadas por tareas programadas quedan totalmente silenciosas: sin estado de trabajo, sin voz ni notificaciones. Tus propios mensajes no se ven afectados. Desactivado por defecto.',
   clickSoundToggle: 'Sonido al hacer clic',
   clickSoundToggleHint:
     'Reproduce el sonido de clic integrado (assets/sound/click-duck.wav, volumen 0.5) al hacer clic en una mascota; los clics repetidos en menos de 100 ms solo suenan una vez, así que varias mascotas nunca se superponen. Desactívalo para silencio total. Se escribe en la configuración del usuario al Guardar.',
@@ -192,15 +159,6 @@ export const es: Record<Key, string> = {
   voiceVolumeLabel: 'Volumen',
   voiceVolumeHint:
     'Volumen de reproducción como decimal 0–1: 1 es el volumen máximo (100 %) y 0 silencia. Solo cambia la intensidad y no vuelve a sintetizar el audio, así que ajustarlo no tiene coste extra. Los cuatro tipos de locución comparten este mismo volumen.',
-  menuTitle: 'Menú contextual',
-  menuHint:
-    'Solo el primer nivel: un clic oculta y otro lo vuelve a añadir al final; arrastra el tirador ⠿ para ordenar. Los pools de acciones y las imágenes sueltas no cambian.',
-  menuSummary: '{n} activos',
-  menuShown: 'Mostrados',
-  menuHidden: 'Ocultos',
-  menuReset: 'Restaurar',
-  menuDesktop: 'Escritorio',
-  menuGrip: 'Arrastrar para ordenar',
   cardReset: 'Restaurar valores',
   confirmReset:
     '¿Restaurar valores? Los campos de esta tarjeta volverán a los valores predeterminados incluidos y se guardarán de inmediato; perderás los cambios de esta tarjeta.',
@@ -294,14 +252,6 @@ export const es: Record<Key, string> = {
   chatImageLimitHint:
     'Cuántos memes como máximo se listan al modelo durante el chat ("los primeros N" = los N que escribiste primero en la configuración; mueve al frente los que quieras enviar). Esa lista completa se adjunta a cada mensaje y los tokens crecen de forma lineal con la cantidad, así que una lista larga es puro gasto; limitarla a los primeros N hace que el modelo elija solo entre esos. 0 = sin límite (enviar todo). Valor integrado predeterminado: 10. Valor predeterminado global, compartido por todas las mascotas (un pet pack puede sobrescribirlo en el archivo de su propio tipo). Solo afecta a la selección de imágenes del chat: un susurro lleva solo el meme que sacó.',
   invalidChatImageLimit: 'Revisa el límite de imágenes del chat: debe ser un número ≥ 0 (0 = sin límite).',
-  notifyTest: 'Probar notificación',
-  notifyTestOk: 'Notificación de prueba enviada; mírala abajo a la derecha del escritorio.',
-  notifyDenyUnsupported: 'Este entorno no admite notificaciones del sistema (no hay API Notification).',
-  notifyDenyBlocked: 'El navegador tiene bloqueado el permiso de notificaciones.',
-  notifyDenyRejected: 'Elegiste «Bloquear» en el aviso de permiso.',
-  notifyDenyError: 'Error al solicitar permiso',
-  notifyGuide:
-    'Guía: haz clic en el icono 🔒/ⓘ junto a la barra de direcciones → Configuración del sitio → Notificaciones → cámbialo a «Permitir» y luego recarga la página y reintenta.',
   storageTitle: 'Desinstalación y almacenamiento',
   storageHint:
     'Todas las ubicaciones que escribe este plugin. Borrar las cachés no rompe nada (se vuelven a descargar/reconstruir); borrar los «datos de usuario del plugin» pierde la configuración y la memoria del chat.',

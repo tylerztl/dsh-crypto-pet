@@ -13,13 +13,11 @@ import { handleAvatarRoutes } from './avatar.ts';
 import { handleChatRoutes } from './chat.ts';
 import { handleConfigRoutes } from './config/index.ts';
 import { handleDesktopRoutes } from './desktop.ts';
-import { handleFocusBrowserRoutes } from './focus-browser.ts';
 import { handleInteractionRoutes } from './interaction.ts';
 import { handleMenuRoutes } from './menu.ts';
 import { handleMemoryRoutes } from './memory.ts';
 import { handleMotionRoutes } from './motion.ts';
 import { handlePlaybackRoutes } from './playback.ts';
-import { handleRevealRoutes } from './reveal.ts';
 import { handleSessionRoutes } from './session.ts';
 import { handleAlertRoutes } from './alerts.ts';
 import { handleStateRoutes } from './state.ts';
@@ -32,8 +30,6 @@ import type { PetRouteDeps, RouteHandler } from './types.ts';
 const HANDLERS: readonly RouteHandler[] = [
   handleConfigRoutes,
   handleDesktopRoutes,
-  handleRevealRoutes,
-  handleFocusBrowserRoutes,
   handleMenuRoutes,
   handleAlertRoutes,
   handleStateRoutes,

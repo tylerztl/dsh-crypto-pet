@@ -9,9 +9,6 @@ import { FONT_SIZE_MAX, FONT_SIZE_MIN } from '../../shared/fonts.ts';
 import { VOICE_ID_PATTERN } from '../voice/types.ts';
 import { FONT_FAMILY_SET } from './constants.ts';
 
-/** 内置玩法动画的槽位数：`animations.baifan` 必须恰好这么多个（顺序是玩法契约，见 shared/types 的 Animations）。 */
-const ACTIVITY_SLOTS = 5;
-
 /** 唤起协议名：只认 `scheme` 本身，不接受整条 URL——这个配置项不能变成「打开任意 URL」的开关。 */
 const REVEAL_SCHEME_PATTERN = /^[a-z][a-z0-9+.-]{0,31}$/;
 
@@ -58,9 +55,6 @@ function animationsValid(a: unknown): boolean {
       }
     }
   }
-  // baifan 可选：没写 = 该条目没有这个玩法。写了才校验形状——槽位数不对会让玩法
-  // 按位置取到 undefined，表现成「点了没反应」，比不配更难解释。
-  if (anims.baifan !== undefined && !activitySlotsValid(anims.baifan)) return false;
   // impacts 可选：撞击动画池，不写或空数组 = 没有撞击动画。写了就必须是动画名数组。
   if (anims.impacts !== undefined && !animNamePoolValid(anims.impacts)) return false;
   // sleep 可选：pet pack 不写也合法（不同角色的睡觉素材不一样，不能强求）。
@@ -84,13 +78,6 @@ function sleepValid(value: unknown): boolean {
     }
   }
   return true;
-}
-
-/** baifan 段校验：恰好 {@link ACTIVITY_SLOTS} 个非空动画名。
- *  写少写多都算非法——槽位按索引取，缺一个就是那个时机没有动画可播。 */
-function activitySlotsValid(value: unknown): boolean {
-  if (!Array.isArray(value) || value.length !== ACTIVITY_SLOTS) return false;
-  return value.every((name) => typeof name === 'string' && name.length > 0);
 }
 
 /** animationWeights 段校验（idle/turn/move 三个非负数字） */
@@ -188,19 +175,11 @@ export function topFieldValid(key: string, value: unknown): boolean {
       const n = Number(value);
       return Number.isFinite(n) && n >= 0;
     }
-    case 'notificationsEnabled':
-      return typeof value === 'boolean';
-    case 'notifyWhenFocused':
-      // 前台聚焦时也提醒（全局布尔，只读 main 条目）：只在 main 顶层生效，缺键按 false 处理
-      return typeof value === 'boolean';
     case 'clickSoundEnabled':
-      // 点击音效开关（全局布尔，只读 main 条目）：与 notificationsEnabled 同一套校验
+      // 点击音效开关（全局布尔，只读 main 条目）：与其它全局布尔同一套校验
       return typeof value === 'boolean';
     case 'nameTooltipEnabled':
       // 悬浮名字提示开关（全局布尔，只读 main 条目）：与 clickSoundEnabled 同一套校验
-      return typeof value === 'boolean';
-    case 'automationSilent':
-      // 自动化任务静默开关（全局布尔）：只作用于定时任务投递开启的轮次
       return typeof value === 'boolean';
     case 'whisperImageEnabled':
       return typeof value === 'boolean';
@@ -237,8 +216,6 @@ export function topFieldValid(key: string, value: unknown): boolean {
       return typeof value === 'boolean';
     case 'animations':
       return animationsValid(value);
-    case 'menu':
-      return menuValid(value);
     case 'animationWeights':
       return weightsValid(value);
     case 'eventsRefreshSec':
@@ -268,10 +245,6 @@ export function topFieldValid(key: string, value: unknown): boolean {
  * 只验形状不验键：键是各端拼菜单时才知道的（桌面端有网页端没有的项），
  * 未知键由消费端静默忽略——写错一个键不该让整份配置回退。
  */
-function menuValid(value: unknown): boolean {
-  if (!Array.isArray(value)) return false;
-  return value.every((item) => typeof item === 'string' && item.trim() !== '');
-}
 
 /**
  * eventsRefreshSec 段校验：事件名 → 间隔秒（正的有限数字）。

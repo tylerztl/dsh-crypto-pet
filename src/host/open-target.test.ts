@@ -18,10 +18,6 @@ describe('resolveOpenTarget：形态判定', () => {
     );
   });
 
-  test('独立模式：地址落在本机设置页 → standalone', () => {
-    assert.equal(resolveOpenTarget('http://127.0.0.1:31380/standalone-ai/#token=test-only', false), 'standalone');
-  });
-
   test('web 宿主：站点根地址 → web，不能被顺带判成独立模式', () => {
     assert.equal(
       resolveOpenTarget('http://127.0.0.1:3080/#token=test-only', false),

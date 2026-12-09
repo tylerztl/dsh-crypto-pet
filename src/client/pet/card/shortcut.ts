@@ -6,13 +6,7 @@
  * 录音只能做成开关：DSH 快捷键只派发 keydown，没有抬手事件，做不了按住说话。
  * @module dsh-crypto-pet/src/client/pet/card/shortcut
  */
-import {
-  keycapOf,
-  readShortcutKeycap,
-  registerAppShortcut,
-  type ShortcutBinding,
-  type ShortcutHost,
-} from '../../app-shortcut.ts';
+import { registerAppShortcut, type ShortcutBinding, type ShortcutHost } from '../../app-shortcut.ts';
 import { pickPetChatHandle, togglePetChat, togglePetChatHear } from './registry.ts';
 
 /** 打开浮动对话弹窗的命令 id。 */
@@ -38,18 +32,6 @@ const COMMANDS: Readonly<Record<PetShortcutKey, { readonly id: string; readonly 
   hear: { id: PET_HEAR_COMMAND_ID, binding: HEAR_BINDING },
   capture: { id: PET_CAPTURE_COMMAND_ID, binding: CAPTURE_BINDING },
 };
-
-/**
- * 设置页显示的键帽：跟着用户改绑走。
- *
- * @param ctx - 客户端上下文。
- * @param key - 要显示哪一条。
- * @returns 键帽文案；还没登记、或宿主没有快捷键服务时退回默认组合。
- */
-export function petShortcutKeycap(ctx: ShortcutHost, key: PetShortcutKey): string {
-  const command = COMMANDS[key];
-  return readShortcutKeycap(ctx, command.id) ?? keycapOf(command.binding);
-}
 
 /** 取标题的键；调用方传 `t` 的薄封装即可。 */
 export type ShortcutLabel = (key: 'shortcut.capture' | 'shortcut.chat' | 'shortcut.hear') => string;

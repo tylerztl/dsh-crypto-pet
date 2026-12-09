@@ -77,13 +77,13 @@ describe('handleAvatarRoutes —— 参数校验', () => {
     assert.equal(obj.reason, 'bad-request');
   });
 
-  test('root=main（内置条目）→ bad-request，不写文件', async () => {
+  test('root=main（单宠物）→ 允许上传并落盘', async () => {
     const { status, obj } = asJson(
       await upload('?root=main', 'POST', JSON.stringify({ base64: PNG.toString('base64') })),
     );
     assert.equal(status, 200);
-    assert.equal(obj.reason, 'bad-request');
-    assert.equal(petAvatarFile(dir, 'main'), undefined, 'main 不得在 pet/ 里留下头像文件');
+    assert.equal(obj.ok, true);
+    assert.ok(petAvatarFile(dir, 'main'), 'main 的头像应落在 pet/ 目录');
   });
 
   test('坏 JSON → 400 invalid-json', async () => {

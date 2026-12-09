@@ -25,10 +25,10 @@ export async function handleDesktopRoutes(deps: PetRouteDeps, input: RouteInput)
 
   // 托盘「退出」（托盘菜单 → GET 探能力 / POST 执行，issue #178）。不能让 helper 自己 app.quit()：
   // BRIDGE 模式下它由宿主拉起，退出会被当成崩溃按指数退避重启，点了只是闪一下、进程还在；
-  // 必须由宿主执行「停 Helper + 关服务 + 退出」。该能力只有独立模式提供，DSH 内 canQuit:false。
+  // 必须由宿主执行「停 Helper + 关服务 + 退出」。DSH 宿主未提供该能力时 canQuit:false。
   if (rest === 'quit') {
     // 能力按请求时软取：DSH 宿主没有这个服务（裸读属性会抛，见 optionalService 的说明），
-    // 于是拿到 undefined → canQuit:false，退出菜单项不出现；独立模式取得到 → 菜单可用。
+    // 于是拿到 undefined → canQuit:false，退出菜单项不出现；宿主提供时 → 菜单可用。
     const quit = optionalService('shutdownApp');
     const canQuit = typeof quit === 'function';
     if (method === 'GET') return okResult({ canQuit });

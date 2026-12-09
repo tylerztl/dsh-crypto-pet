@@ -296,7 +296,7 @@ export function createChatMemory(deps: ChatMemoryInput) {
           result.reason +
           (result.message ? ' ' + result.message : ''),
       );
-      // 真实 reason 原样带回：路由若把失败硬编码成 generate-error，独立模式下已算出的
+      // 真实 reason 原样带回：路由若把失败硬编码成 generate-error，已算出的
       // provider-missing 就会在边界被吞掉（API.md 描述的降级 reason 正是它）。
       return result;
     }

@@ -214,14 +214,7 @@ describe('/state —— 轮询统一状态', () => {
       sections: Record<string, { counter: number; data: unknown }>;
       pets: Record<string, unknown>;
     };
-    assert.deepEqual(Object.keys(body.sections).sort(), [
-      'alerts',
-      'config',
-      'focusPanel',
-      'focusSession',
-      'menu',
-      'notify',
-    ]);
+    assert.deepEqual(Object.keys(body.sections).sort(), ['alerts', 'config', 'focusPanel', 'menu']);
     assert.equal(body.sections.config.data, null, '配置变更信号也没人写过（counter=0 / data=null）');
     assert.deepEqual(body.pets, {});
   });

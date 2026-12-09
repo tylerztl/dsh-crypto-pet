@@ -137,32 +137,3 @@ export function registerAppShortcut(
     return { registered: false, dispose: () => {} };
   }
 }
-
-/**
- * 读一条命令当前生效的键帽。
- *
- * 用户在「设置 → 快捷键」里改绑后，默认组合就不再是事实，展示必须问服务要。
- *
- * @param ctx - 客户端上下文。
- * @param id - 命令 id。
- * @returns 键帽（如 `Ctrl+Shift+L`）；没登记、被改到冲突、清空或宿主没有目录时 undefined。
- */
-export function readShortcutKeycap(ctx: ShortcutHost, id: string): string | undefined {
-  const catalog = (ctx.get?.('shortcuts') as ShortcutsService | undefined)?.catalog;
-  if (catalog === undefined) return undefined;
-  const row = catalog.getSnapshot().find((item) => item.id === id);
-  return row === undefined || row.keys.length === 0 ? undefined : row.keys.join('');
-}
-
-/**
- * 订阅键位变化：改绑、恢复默认、清空都会触发。
- *
- * @param ctx - 客户端上下文。
- * @param listener - 变化回调；只关心「重新读一遍」，不接收快照。
- * @returns 注销函数；宿主没有目录时是空函数。
- */
-export function subscribeShortcutKeycaps(ctx: ShortcutHost, listener: () => void): () => void {
-  const catalog = (ctx.get?.('shortcuts') as ShortcutsService | undefined)?.catalog;
-  if (catalog === undefined) return () => {};
-  return catalog.subscribe(listener);
-}

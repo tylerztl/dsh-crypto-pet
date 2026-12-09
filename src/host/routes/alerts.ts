@@ -4,7 +4,7 @@
  * 只解析与校验输入、写状态与气泡；展示（角标/面板）归客户端。不主动调模型。
  * @module dsh-crypto-pet/src/host/routes/alerts
  */
-import { ALERT_LEVELS, type AlertInput, type AlertLevel } from '../alerts.ts';
+import { ALERT_CATEGORIES, ALERT_LEVELS, type AlertCategory, type AlertInput, type AlertLevel } from '../alerts.ts';
 import { readAllConfig } from '../config.ts';
 import type { RouteResult } from '../http.ts';
 import { failResult, invalidJson, methodNotAllowed, okResult } from './result.ts';
@@ -71,6 +71,13 @@ export async function handleAlertRoutes(deps: PetRouteDeps, input: RouteInput): 
     const source = text(o.source, SOURCE_MAX);
     const title = text(o.title, TITLE_MAX);
     const level = levelOf(o.level);
+    let category: AlertCategory = 'system';
+    if (o.category !== undefined) {
+      if (typeof o.category !== 'string' || !(ALERT_CATEGORIES as readonly string[]).includes(o.category)) {
+        return failResult('bad-request', `category 必须是 ${ALERT_CATEGORIES.join(' / ')} 之一`);
+      }
+      category = o.category as AlertCategory;
+    }
     if (source === null) return failResult('bad-request', `source 必填（≤${SOURCE_MAX} 字符、禁控制字符）`);
     if (title === null) return failResult('bad-request', `title 必填（≤${TITLE_MAX} 字符、禁控制字符）`);
     if (level === null) return failResult('bad-request', `level 必须是 ${ALERT_LEVELS.join(' / ')} 之一`);
@@ -106,6 +113,7 @@ export async function handleAlertRoutes(deps: PetRouteDeps, input: RouteInput): 
     const inputAlert: AlertInput = {
       source,
       level,
+      category,
       title,
       ...(bodyText === null || bodyText === undefined ? {} : { body: bodyText }),
       ...(page === undefined ? {} : { page }),

@@ -7,7 +7,7 @@
  */
 import { after, before, beforeEach, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
@@ -69,14 +69,10 @@ describe('handleAssetsRoutes —— /logo?root=', () => {
     assert.equal(result.status, 400);
   });
 
-  test('root=main（内置）即使有残留文件也不读它', async () => {
-    // 直接写文件（绕过上传端点），模拟历史遗留：读取侧仍然要无视它
+  test('root=main（单宠物）有头像 → 回该文件', async () => {
     writeFileSync(join(dir, 'main-avatar.png'), PNG);
     const result = await readLogo('?root=main');
-    assert.ok(
-      result === undefined || result.kind !== 'file' || !result.file.startsWith(dir),
-      'main 只能回包内默认 logo',
-    );
-    assert.equal(readFileSync(join(dir, 'main-avatar.png')).equals(PNG), true, '残留文件不被删除');
+    assert.ok(result !== undefined && result.kind === 'file');
+    assert.equal(result.file, join(dir, 'main-avatar.png'));
   });
 });

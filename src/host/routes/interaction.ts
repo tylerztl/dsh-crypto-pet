@@ -92,7 +92,7 @@ export async function handleInteractionRoutes(deps: PetRouteDeps, input: RouteIn
         want === null ? undefined : voiceTargetOfSurface(want),
       );
       if (r.ok) return okResult({ ok: true, text: r.text, ...(r.image ? { image: r.image } : {}) });
-      // 真实 reason 原样透出（独立模式是 `provider-missing`，见 ./whisper 的联合体）——
+      // 真实 reason 原样透出（缺少模型服务时是 `provider-missing`，见 ./whisper 的联合体）——
       // 不再把一切失败糊成 generate-error，调用方据此能分清「没配模型」与「生成炸了」。
       return failResult(r.reason, r.message ?? '生成失败');
     } catch (e) {

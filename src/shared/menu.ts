@@ -6,18 +6,13 @@
  * @module dsh-crypto-pet/src/shared/menu
  */
 export type { ContextMenuMount, MenuBranch, MenuBranchId, MenuLeaf, MenuMoreItem, MenuNode } from './menu/types.ts';
-export type { MemeGroups, MemeGroupSource } from './menu/memes.ts';
-export { applyMenuConfig, menuKeyOf } from './menu/filter.ts';
-export { MENU_DESKTOP_ONLY, MENU_LABELS, MENU_ORDER, type MenuItemId } from './menu/catalog.ts';
+export { MENU_LABELS } from './menu/catalog.ts';
 export {
   MORE_MENU_LABEL,
-  buildMenuTree,
   buildMoreBranch,
-  displayMenuBranch,
   isNoMirrorAnimation,
   isSleepAllowedAction,
   readMenuItems,
 } from './menu/tree.ts';
-export { buildMemeBranch, groupMemes, memeThumbUrl } from './menu/memes.ts';
 export { MENU_CSS } from './menu/css.ts';
 export { mountContextMenu } from './menu/mount.ts';

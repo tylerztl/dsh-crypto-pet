@@ -19,16 +19,12 @@ export interface MainConfigPatch {
   pets?: Pet[];
   /** 条目级人设正文，作为实例人设「留空时跟随什么」的预览。 */
   entryPrompt?: string;
-  notificationsEnabled?: boolean;
   /** 前台聚焦时也提醒；缺省表示这次响应里没有可信值。 */
-  notifyWhenFocused?: boolean;
   clickSoundEnabled?: boolean;
   /** 悬浮显示名字；缺省表示这次响应里没有可信值。 */
   nameTooltipEnabled?: boolean;
   /** 自动化任务静默；缺省表示这次响应里没有可信值。 */
-  automationSilent?: boolean;
   /** 一级右键菜单的选显与顺序；缺省或空数组表示默认。 */
-  menu?: readonly string[];
   whisperImageEnabled?: boolean;
   chatImageEnabled?: boolean;
   /** 对话动作联动开关；缺省表示这次响应里没有可信值。 */
@@ -108,15 +104,9 @@ export function readMainConfig(merged: MergedConfig): MainConfigPatch | null {
     pets: pets.map((pet) => ({ ...pet, position: { ...pet.position } })),
   };
   if (typeof main.whisperPrompt === 'string') patch.entryPrompt = main.whisperPrompt;
-  if (typeof main.notificationsEnabled === 'boolean') patch.notificationsEnabled = main.notificationsEnabled;
-  if (typeof main.notifyWhenFocused === 'boolean') patch.notifyWhenFocused = main.notifyWhenFocused;
   if (typeof main.clickSoundEnabled === 'boolean') patch.clickSoundEnabled = main.clickSoundEnabled;
   if (typeof main.nameTooltipEnabled === 'boolean') patch.nameTooltipEnabled = main.nameTooltipEnabled;
-  if (typeof main.automationSilent === 'boolean') patch.automationSilent = main.automationSilent;
   // 菜单只收字符串元素：写坏的项在设置页显示不出来，也就没法编辑，直接丢。
-  if (Array.isArray(main.menu)) {
-    patch.menu = main.menu.filter((item): item is string => typeof item === 'string');
-  }
   if (typeof main.whisperImageEnabled === 'boolean') patch.whisperImageEnabled = main.whisperImageEnabled;
   if (typeof main.chatImageEnabled === 'boolean') patch.chatImageEnabled = main.chatImageEnabled;
   if (typeof main.chatAnimationEnabled === 'boolean') patch.chatAnimationEnabled = main.chatAnimationEnabled;

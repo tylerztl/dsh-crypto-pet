@@ -3,7 +3,7 @@
  *
  * 只创建对象、算路径、注册可选服务，不启动任何循环，也不碰网络；
  * 需要 ctx 的两处（日志收尾 effect、cryptoPetApi 服务）一并在这里注册。
- * 必须始终成立：日志只创建一次——复用到 standalone 挂上的 logger 时不得再建第二个。
+ * 必须始终成立：日志只创建一次——复用到宿主外壳挂上的 logger 时不得再建第二个。
  * @module dsh-crypto-pet/src/host/plugin/setup
  */
 import { existsSync } from 'node:fs';
@@ -24,11 +24,10 @@ import { PACKAGE_MEMES_DIR, PACKAGE_ROOT } from '../paths.ts';
 import { PlaybackStore } from '../playback.ts';
 import { resolveAsset } from '../http.ts';
 import { PollStateStore } from '../state.ts';
-import type { StandaloneWhisperPolicy } from '../whisper-policy.ts';
 
 /** 装配期需要的宿主上下文：只有 logger / effect / provide 三处能力。 */
 export interface HostSetupContext {
-  /** 宿主日志（可能已被 standalone 换成文件 logger）。 */
+  /** 宿主日志（可能已被宿主外壳换成文件 logger）。 */
   readonly logger?: LoggerLike;
   /** 注册随插件卸载自动清理的副作用。 */
   effect(setup: () => (() => void) | void, label: string): void;
@@ -56,10 +55,6 @@ export interface HostSetup {
   readonly memeDirsFor: (assetRoot: string) => string[];
   /** 软取宿主可选服务 */
   readonly optionalService: (name: string) => unknown;
-  /** 独立模式的碎碎念授权策略 */
-  readonly standaloneAiPolicy: () => StandaloneWhisperPolicy | undefined;
-  /** 独立模式单独保存的 DeepSeek 语音密钥；DSH 模式下为 undefined。 */
-  readonly standaloneDeepseekKey: () => string | undefined;
   /** 轮询快照 */
   readonly state: PollStateStore;
   /** 第三方菜单注册表 */
@@ -68,9 +63,6 @@ export interface HostSetup {
   readonly playback: PlaybackStore;
   /** 页面可见性闸门：由 `POST /page-visible` 写入、周期拍读取；只作用于 `display=web`。 */
   readonly pageVisibility: PageVisibilityStore;
-  /** 工作状态快照 */
-  /** 外部写入的固定会话 id */
-  /** 推进外部写入序号 */
 }
 
 /**
@@ -86,7 +78,7 @@ export function createHostSetup(ctx: HostSetupContext): HostSetup {
 
   // 统一日志出口（单文件、按大小截断，见 ./log-file）：桌面版 DSH 没有控制台，ctx.logger 只写
   // stdout 等于把排障信息丢掉；base 保留终端输出。
-  // standalone 已把自己的文件 logger 挂在 ctx.logger 上时必须复用，否则两个 logger 各自的缓冲
+  // 宿主外壳已把自己的文件 logger 挂在 ctx.logger 上时必须复用，否则两个 logger 各自的缓冲
   // 与截断会写同一个文件、互相踩。
   const reusedLog = isFileLogger(ctx.logger) ? ctx.logger : undefined;
 
@@ -101,7 +93,7 @@ export function createHostSetup(ctx: HostSetupContext): HostSetup {
   // 纯模块（./config、./chat、./whisper）拿不到 ctx.logger，用这个默认出口落盘
   setDefaultLogger(log);
 
-  // 只在自己创建时负责收尾：复用的 logger 归 standalone/app 生命周期管，插件卸载不该把它关掉。
+  // 只在自己创建时负责收尾：复用的 logger 归宿主生命周期管，插件卸载不该把它关掉。
   if (!reusedLog) {
     ctx.effect(
       () => () => {
@@ -116,24 +108,13 @@ export function createHostSetup(ctx: HostSetupContext): HostSetup {
    * 软取宿主提供的可选服务（DSH 的 `ctx.get(name, required)` 语义：缺失返回 undefined，不抛）。
    *
    * 不能直接读 `ctx.xxx`：DSH 的 ctx 是严格 getter，读未写进 inject 的服务会抛异常而非返回 undefined
-   * ——独立模式独有的 standaloneAi / shutdownApp 都没进 inject，裸读会让碎碎念 tick 每拍抛错、
-   * /quit 回 500 而不是 {canQuit:false}。测试里的 fake ctx 没有 get，回落成属性读取即可。
+   * ——shutdownApp 等可选服务没进 inject，裸读会让 /quit 回 500 而不是 {canQuit:false}。
+   * 测试里的 fake ctx 没有 get，回落成属性读取即可。
    */
   const optionalService = (name: string): unknown => {
     const get = (ctx as { get?: (n: string, required?: boolean) => unknown }).get;
     if (typeof get === 'function') return get.call(ctx, name, false);
     return (ctx as unknown as Record<string, unknown>)[name];
-  };
-
-  /** 独立模式的碎碎念授权策略（可选能力）：DSH 宿主里是 undefined → 回落到只看 pet.whisperEnabled。 */
-  const standaloneAiPolicy = (): StandaloneWhisperPolicy | undefined =>
-    optionalService('standaloneAi') as StandaloneWhisperPolicy | undefined;
-
-  /** 独立模式单独保存的 DeepSeek 语音密钥：对话与语音可以用不同服务商。 */
-  const standaloneDeepseekKey = (): string | undefined => {
-    const service = optionalService('standaloneAi') as { deepseekKey?: () => string } | undefined;
-    const key = service?.deepseekKey?.();
-    return key ? key : undefined;
   };
 
   // 用户主配置（可编辑层）与文件宠物目录；配置读取/合并统一走 readAllConfig（./config）。
@@ -150,7 +131,6 @@ export function createHostSetup(ctx: HostSetupContext): HostSetup {
     defaultFile: join(PACKAGE_ROOT, 'assets', 'config.jsonc'),
     userFile: userConfigPath,
     legacyUserFile: legacyUserConfigPath,
-    petDir: petConfigDir,
   };
 
   // 老用户一次性迁移：main-config.json → main-config.jsonc（重命名，内容一字不动；
@@ -230,8 +210,6 @@ export function createHostSetup(ctx: HostSetupContext): HostSetup {
     memesUserRoot,
     memeDirsFor,
     optionalService,
-    standaloneAiPolicy,
-    standaloneDeepseekKey,
     state,
     menuRegistry,
     playback,

@@ -51,8 +51,15 @@ const SETTINGS_CSS = [
   '.dsh-crypto-pet-sel__name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}',
   '.dsh-crypto-pet-sel__check{flex:none;margin-left:auto}',
 
+  '.dsh-crypto-pet-cfg-shell{display:grid;grid-template-columns:88px minmax(0,1fr);align-items:start;gap:18px;width:100%}',
+  '.dsh-crypto-pet-cfg-nav{position:sticky;top:8px;display:flex;flex-direction:column;gap:2px;min-width:0;padding-top:2px}',
+  '.dsh-crypto-pet-cfg-nav__item{border:0;background:transparent;text-align:left;padding:6px 8px;border-radius:8px;color:var(--dsw-alias-label-secondary);font-size:12.5px;line-height:18px;cursor:pointer}',
+  '.dsh-crypto-pet-cfg-nav__item:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}',
+  '.dsh-crypto-pet-cfg-nav__item.is-active{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);font-weight:600}',
+  '.dsh-crypto-pet-cfg__groupHead{scroll-margin-top:12px;margin-top:6px}',
+  '.dsh-crypto-pet-cfg__groupTitle{margin:0;font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--dsw-alias-label-secondary)}',
+  '.dsh-crypto-pet-cfg__spacer{height:0}',
   '.dsh-crypto-pet-cfg{container-type:inline-size;display:flex;flex-direction:column;gap:12px;color:var(--dsw-alias-label-primary);font-size:13px;line-height:20px}',
-  '.dsh-crypto-pet-cfg__title{display:flex;align-items:center;gap:6px;margin:0;font-size:16px;font-weight:500;line-height:24px}',
 
   '.dsh-crypto-pet-cfg__card{display:flex;flex-direction:column;gap:10px;padding:12px 14px;border:1px solid var(--dsw-alias-border-l2);border-radius:12px}',
   '.dsh-crypto-pet-cfg__cardHead{display:flex;align-items:center;gap:6px;min-height:20px}',
@@ -107,30 +114,11 @@ const SETTINGS_CSS = [
   '.dsh-crypto-pet-cfg__inp:disabled{color:var(--dsw-alias-label-tertiary);cursor:default}',
 
   // 输入框与旁边的动作按钮并排：按钮按自身内容宽度不压缩，输入框吃掉剩余宽度。
-  '.dsh-crypto-pet-cfg__row{display:flex;gap:8px;align-items:center}',
-  '.dsh-crypto-pet-cfg__row>.dsh-crypto-pet-cfg__inp{flex:1;min-width:0}',
 
   // 一级菜单卡：一行摘要 + 下拉弹层。弹层用 fixed：设置页在滚动容器里，absolute 会被裁掉。
-  '.dsh-crypto-pet-cfg__menuHead{display:flex;align-items:center;gap:6px;min-height:20px}',
-  '.dsh-crypto-pet-cfg__menuSpacer{flex:1}',
-  '.dsh-crypto-pet-cfg__menuSummary{display:inline-flex;align-items:center;gap:6px;flex:none;white-space:nowrap}',
-  '.dsh-crypto-pet-cfg__menuCaret{font-size:10px;color:var(--dsw-alias-label-tertiary)}',
-  '.dsh-crypto-pet-cfg__menuPanel{position:fixed;z-index:2147483000;display:flex;flex-direction:column;width:300px;overflow:hidden;border:1px solid var(--dsw-alias-border-l1);border-radius:var(--dsw-radius-md,10px);background:var(--dsw-alias-bg-layer-1);box-shadow:var(--dsw-elevation-prominent,0 8px 30px rgba(0,0,0,.28));color:var(--dsw-alias-label-primary)}',
   // 高度由调用方按可用空间写进 style（max-height），这里只负责纵向分配：列表可滚、页脚固定。
-  '.dsh-crypto-pet-cfg__menuBody{display:flex;flex-direction:column;min-height:0}',
   // overflow-x 必须显式 hidden：只设 overflow-y 时另一轴会被抬成 auto，横向出现一条假滚动条。
   // 滚到底时不要把滚动链给页面：那会让面板随外部滚动被收起（overscroll-behavior 挡住滚动链）。
-  '.dsh-crypto-pet-cfg__menuList{display:flex;flex-direction:column;min-height:0;overflow-x:hidden;overflow-y:auto;padding:4px;scrollbar-width:thin;overscroll-behavior:contain}',
-  '.dsh-crypto-pet-cfg__menuSect{padding:6px 8px 4px;font-size:11px;color:var(--dsw-alias-label-tertiary)}',
-  '.dsh-crypto-pet-cfg__menuSect.is-second{margin-top:4px;border-top:1px solid var(--dsw-alias-border-l2)}',
-  '.dsh-crypto-pet-cfg__menuItem{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;font-size:13px;cursor:pointer;user-select:none}',
-  '.dsh-crypto-pet-cfg__menuItem:hover{background:color-mix(in srgb,var(--dsw-alias-state-business-primary) 8%,transparent)}',
-  '.dsh-crypto-pet-cfg__menuItem.is-hidden{color:var(--dsw-alias-label-tertiary)}',
-  '.dsh-crypto-pet-cfg__menuGrip{flex:none;width:14px;text-align:center;letter-spacing:-2px;color:var(--dsw-alias-label-caption,var(--dsw-alias-label-tertiary));cursor:grab}',
-  '.dsh-crypto-pet-cfg__menuGrip:active{cursor:grabbing}',
-  '.dsh-crypto-pet-cfg__menuName{flex:1;min-width:0;overflow-wrap:anywhere}',
-  '.dsh-crypto-pet-cfg__menuTag{flex:none;font-size:11px;color:var(--dsw-alias-label-tertiary)}',
-  '.dsh-crypto-pet-cfg__menuFoot{display:flex;padding:8px;border-top:1px solid var(--dsw-alias-border-l2)}',
 
   // 人设复用 __inp 的边框与字号，只补高度与纵向缩放；人设没有长度上限，右下角只显示字数、不阻断输入。
   '.dsh-crypto-pet-cfg__persona{display:flex;flex-direction:column;gap:2px;min-width:0}',
@@ -163,15 +151,7 @@ const SETTINGS_CSS = [
   '.dsh-crypto-pet-cfg__btn.is-sm{padding:2px 10px}',
   '.dsh-crypto-pet-cfg__btn.is-ghost{border-style:dashed;color:var(--dsw-alias-label-secondary)}',
 
-  '.dsh-crypto-pet-cfg__tabs{display:flex;gap:8px;flex-wrap:wrap;align-items:center}',
-  '.dsh-crypto-pet-cfg__tabsLabel{font-size:12px;color:var(--dsw-alias-label-secondary)}',
   // 种类条单独一行：与下面的宠物条隔开，避免两组按钮读成一行。
-  '.dsh-crypto-pet-cfg__kinds{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}',
-  '.dsh-crypto-pet-cfg__tab{border:1px solid var(--dsw-alias-border-l2);background:transparent;color:var(--dsw-alias-label-primary);border-radius:8px;padding:4px 12px;font:inherit;font-size:13px;cursor:pointer}',
-  '.dsh-crypto-pet-cfg__tab:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}',
-  '.dsh-crypto-pet-cfg__tab:disabled{opacity:.5;cursor:default}',
-  '.dsh-crypto-pet-cfg__tab.is-active{border-color:var(--dsw-alias-state-business-primary);background:var(--dsw-alias-interactive-bg-active)}',
-  '.dsh-crypto-pet-cfg__tab.is-ghost{border-style:dashed;color:var(--dsw-alias-label-secondary)}',
 
   '.dsh-crypto-pet-cfg__actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px}',
   '.dsh-crypto-pet-cfg__msg{margin-left:4px;font-size:12px;color:var(--dsw-alias-state-success-primary)}',
@@ -180,6 +160,7 @@ const SETTINGS_CSS = [
   '.dsh-crypto-pet-cfg__path{font-size:12px;line-height:18px;word-break:break-all;user-select:text;color:var(--dsw-alias-label-secondary)}',
   '.dsh-crypto-pet-cfg__path b{color:var(--dsw-alias-label-primary);font-weight:400}',
   '.dsh-crypto-pet-cfg__cmd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Courier New",monospace;font-size:12px;line-height:18px;word-break:break-all;user-select:text;padding:6px 10px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-alias-interactive-bg-active);color:var(--dsw-alias-label-primary)}',
+  '@media (max-width:720px){.dsh-crypto-pet-cfg-shell{grid-template-columns:minmax(0,1fr);gap:8px}.dsh-crypto-pet-cfg-nav{position:static;flex-direction:row;width:auto;overflow:auto;padding-bottom:2px}.dsh-crypto-pet-cfg-nav__item{white-space:nowrap}}',
 ].join('\n');
 
 /** 注入去重用的标记值，写在 `<style>` 的 `data-plugin-css` 上。 */

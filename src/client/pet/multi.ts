@@ -8,7 +8,6 @@ import type { FunctionComponent, ReactNode } from 'react';
 import { petBridge } from '../settings/bridge.ts';
 import { flattenConfigPets, isWebVisible } from '../../shared/config.ts';
 import { ROUTE_PATH } from '../../shared/constants.ts';
-import { readFocusSession } from '../../shared/focus-session.ts';
 import { readMenuItems } from '../../shared/menu.ts';
 import {
   fetchState,
@@ -41,12 +40,12 @@ import type { PetCardProps } from './card/props.ts';
 import type { PetRuntime, RuntimePet } from './types.ts';
 import { setClickSoundEnabled } from './click-sound.ts';
 import { setNameTooltipEnabled } from './tooltip-enabled.ts';
-import { setSurface, setVoiceConfig, setVoiceNotifyEnabled } from '../../shared/voice.ts';
+import { setSurface, setVoiceConfig } from '../../shared/voice.ts';
 import { runStatePoll } from './state-poll.ts';
 import { setMenuItems } from '../menu-service.ts';
 import { setStateSnapshot } from '../state-service.ts';
-import { jumpToSession, notifyFromFrame } from '../notify.ts';
-import { navigateToPanel, openAlertsPanel } from '../alerts/panel.ts';
+import { navigateToPanel } from '../alerts/nav.ts';
+import { ALERTS_PANEL_ID } from '../alerts/page.ts';
 import { STATE_FALLBACK_MS, STATE_WAIT_MS } from './timings.ts';
 
 /**
@@ -111,12 +110,13 @@ export function createPetMulti(
         setSurface('web');
         // 音色与音量同源：缺字段即「用默认音色 / 最大音量」，不在端上兜默认值。
         setVoiceConfig(main.voiceName, main.voiceVolume);
-        setVoiceNotifyEnabled(main.voiceNotifyEnabled);
         const flattened = flattenConfigPets(merged);
         petBridge.current = flattened;
         // 「添加宠物」模板取 main 条目的 pets[0]。
         petBridge.template = Array.isArray(main.pets) ? ((main.pets as Pet[])[0] ?? undefined) : undefined;
         setPets(flattened);
+        // 通知同页的「加密宠物」页刷新自己的宠物快照（设置保存后立刻反映）。
+        window.dispatchEvent(new Event('dsh-crypto-pet:config-applied'));
       };
       /** 拉取成品聚合：host readAllConfig 的输出，客户端零校验零兜底。 */
       const loadMerged = async (): Promise<Record<string, Record<string, unknown>>> => {
@@ -181,18 +181,20 @@ export function createPetMulti(
     const sleepRef = useRef<Record<string, SleepState>>({});
     // 第三方菜单项只在打开右键菜单时读一次，不参与渲染。
     const menuItemsRef = useRef<MenuMoreItem[]>([]);
-    /** 已处理过的跳会话时刻：首拉补跳与后续增量可能指向同一条信号，靠它只跳一次。 */
-    const lastFocusTsRef = useRef(0);
     useEffect(() => {
       if (!ready) return;
       let alive = true;
       let baseline: Record<string, number> | null = null;
       /** 跳会话是一次性信号：判重与重放窗口都在 shared 的纯函数里（见 focus-session.ts）。 */
-      const applyFocusSession = (data: unknown): void => {
-        const cue = readFocusSession(data, Date.now(), lastFocusTsRef.current);
-        if (cue === null) return;
-        lastFocusTsRef.current = cue.ts;
-        jumpToSession(cue.sessionId);
+      /** 已处理过的切页时刻：首拉补跳与增量可能指向同一条信号，只跳一次。 */
+      let lastFocusPanelTs = 0;
+      const applyFocusPanel = (data: unknown): void => {
+        const o = data as { page?: unknown; ts?: unknown } | null;
+        const page = typeof o?.page === 'string' ? o.page : '';
+        const ts = typeof o?.ts === 'number' ? o.ts : 0;
+        if (page === '' || ts <= lastFocusPanelTs) return;
+        lastFocusPanelTs = ts;
+        navigateToPanel(page);
       };
       /** 分段叶子 → 消费端副作用；不认识的名字已被 resolveLeafPath 挡在外面。 */
       const applySection = (name: SectionLeafName, leaf: StateLeaf): void => {
@@ -202,15 +204,6 @@ export function createPetMulti(
             // 叶子 data 只是信号，配置本体太大，不能塞进 /state。
             petBridge.reload();
             return;
-          case 'notify':
-            // 系统通知：单槽，由 host 决定保留哪一条，内部有开关与权限门。
-            notifyFromFrame(leaf.data);
-            return;
-          case 'focusPanel': {
-            const data = leaf.data as { page?: unknown } | null;
-            if (typeof data?.page === 'string' && data.page !== '') navigateToPanel(data.page);
-            return;
-          }
           case 'alerts': {
             // 告警快照：只取未读数驱动角标；列表由面板现拉，避免每秒把历史搬进 S。
             const data = leaf.data as { unread?: unknown } | null;
@@ -222,9 +215,9 @@ export function createPetMulti(
             menuItemsRef.current = readMenuItems(leaf.data, 'web');
             setMenuItems(menuItemsRef.current);
             return;
-          case 'focusSession':
-            // 桌面宠物点了会话气泡：宿主把意图写在这个叶子里，页面据此切会话。
-            applyFocusSession(leaf.data);
+          case 'focusPanel':
+            // 桌宠「打开网站」/ 外部要求切页：网页据此 selectPanel。
+            applyFocusPanel(leaf.data);
             return;
         }
       };
@@ -293,7 +286,7 @@ export function createPetMulti(
         if (baseline === null) {
           baseline = flattenCounters(s); // 首拉只记基线，不渲染。
           // 跳会话是一次性信号：页面没开时写下的那条会被首拉基线吞掉，这里按写入时刻补一次。
-          applyFocusSession(s.sections.focusSession?.data);
+          applyFocusPanel(s.sections.focusPanel?.data);
           // 菜单项是当前状态而不是事件，首拉也必须装上，否则刷新后第三方菜单会一直为空。
           menuItemsRef.current = readMenuItems(s.sections.menu?.data, 'web');
           setMenuItems(menuItemsRef.current);
@@ -351,7 +344,7 @@ export function createPetMulti(
             sleepTick,
             menuItemsRef,
             alertsUnread,
-            onOpenAlerts: openAlertsPanel,
+            onOpenAlerts: () => navigateToPanel(ALERTS_PANEL_ID),
             arena: arenaRef,
           });
         })

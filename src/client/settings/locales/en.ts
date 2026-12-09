@@ -5,7 +5,11 @@ import type { Key } from './zh.ts';
 
 export const en: Record<Key, string> = {
   nav: 'Pet Config',
-  intro: 'Manage multiple pets: each pet has its own size and position (applies instantly after saving).',
+  groupBasic: 'Display',
+  groupPreference: 'Preferences',
+  groupAppearance: 'Voice',
+  groupAi: 'Models',
+  groupPhysics: 'Motion',
   // 卡片标题与卡片级说明；说明统一进问号气泡。
   petCardTitle: 'Pet',
   avatarLabel: 'Avatar',
@@ -15,47 +19,24 @@ export const en: Record<Key, string> = {
   avatarChange: 'Change',
   avatarUploading: 'Uploading…',
   avatarUploaded: 'Avatar updated',
-  petCardHint:
-    'Per-pet settings: name / size / display / corner / offsets / the four feature switches. Click "Save" at the bottom to apply instantly.',
+  petCardHint: 'Name / size / display / corner offsets / two feature switches. Click "Save" to apply instantly.',
   globalTitle: 'Global switches',
   globalHint:
-    'Shared by every pet (a pet pack may override them in its own kind file). These switches only change local state and are written to the user config on "Save" (never written immediately); system notifications re-read right after saving, no page refresh needed.',
+    'Click sound, hover tooltips, screen lock and tray. Local state only; written to the user config on Save.',
   cornerHint: 'Which screen corner the pet sticks to (per-monitor work area in desktop mode).',
   marginXHint: 'Horizontal distance from the chosen corner (px); any number.',
   marginYHint: 'Vertical distance from the chosen corner (px); any number.',
   // 「/」命令菜单的行标题（图标由 app.ts 补上）。
   'cmd.chat': 'Chat',
   'cmd.pet': 'Pet',
-  'cmd.balance': 'Balance',
   'shortcut.open': 'Open pet chat',
   'shortcut.chat': 'Open chat bubble',
   'shortcut.hear': 'Voice input',
   'shortcut.capture': 'Screenshot to chat',
-  shortcutCardTitle: 'Shortcuts',
-  shortcutCardHint: 'Two groups once expanded: pet shortcuts and global shortcuts.',
-  shortcutRowChat: 'Open chat',
-  shortcutRowHold: 'Hold to talk',
-  shortcutRowHear: 'Voice input',
-  shortcutRowCapture: 'Screenshot',
-  shortcutRowPaste: 'Paste image',
-  shortcutRowTodo: 'Todo list',
-  shortcutRowSleep: 'Sleep / wake',
-  shortcutRowDisplay: 'Display position',
-  shortcutRowSidebar: 'Open sidebar chat',
-  shortcutGroupPet: 'Pet shortcuts',
-  shortcutGroupPetHint:
-    'On the web, hovering the pet is enough. In the desktop pet window, click the pet first so it takes keyboard focus.',
-  shortcutGroupGlobal: 'Global shortcuts',
-  shortcutGroupGlobalHint:
-    'Dispatched by DSH in the web app and the desktop window; rebind them in Settings → General → Shortcuts.',
-  petsLabel: 'Pets',
   add: 'Add pet',
-  remove: 'Remove',
-  confirmRemove: 'Delete pet "{id}"?',
   confirmTitle: 'Confirm action',
   cancel: 'Cancel',
   ok: 'Got it',
-  atLeastOne: 'Keep at least one pet.',
   emptyPets: 'No pets yet — click "Add pet" to create one.',
   sizeLabel: 'Size (width px)',
   sizeHint: 'Height is automatic = width × 9/16.',
@@ -90,15 +71,18 @@ export const en: Record<Key, string> = {
   marginY: 'Vertical offset',
   save: 'Save',
   saveHotkey: 'Ctrl+S / Cmd+S',
-  sync: 'Sync',
+  reload: 'Reload config',
+  reloaded: 'Config reloaded.',
+  reloadError: 'Failed to reload config. Check the service connection.',
+  sync: 'Defaults',
   confirmSync:
-    'Sync? This overwrites the user config with the bundled default config (all fields + comments); current customizations are lost.',
+    'Restore defaults? This overwrites the user config with the bundled default config (all fields + comments); current customizations are lost. The existing file is backed up as "<name>.bak" first.',
   corruptTitle: 'User config is corrupted — not saved',
   corruptConfirm: 'Save anyway',
   corruptBody:
     'The user config file cannot be parsed (corrupted, not valid JSON/JSONC): {path}. Saving now rebuilds it from the whitelist — everything currently in that file (animations / physics / memes …) will be lost. Cancel = leave the file untouched (fix it and save again); Confirm = save anyway (discard what is in the file).',
   syncHint:
-    '"Sync" writes the bundled default config (comments + every advanced field included) to the user config file, overwriting your current customizations; the file is then directly editable. Two caveats: (1) once created, that file is an explicit override layer — later changes to the bundled defaults will not take effect automatically (until you sync again or delete the file); (2) clicking "Save" on this page rewrites the file from a whitelist — field values are kept, comments are dropped.',
+    '"Defaults" writes the bundled default config (comments + every advanced field included) to the user config file, overwriting your current customizations; the file is then directly editable. Two caveats: (1) once created, that file is an explicit override layer — later changes to the bundled defaults will not take effect automatically (until you restore defaults again or delete the file); (2) clicking "Save" on this page rewrites the file from a whitelist — field values are kept, comments are dropped.',
   configMeta: 'Advanced (files)',
   configMetaHint:
     'User config may override pets / animation pools / weights — refresh or restart to apply: refresh the page in the browser, or right-click a desktop pet → "Reload config" (rebuilds every desktop pet window). The default config is the complete reference.',
@@ -114,31 +98,14 @@ export const en: Record<Key, string> = {
   saveError:
     'Failed to save config. Check the server connection, configuration directory write permissions and server log.',
   saveInvalid: 'Failed to save config: invalid configuration. Check the values and try again.',
-  syncError: 'Failed to sync config. Check the server connection and configuration directory write permissions.',
+  syncError: 'Failed to restore defaults. Check the server connection and configuration directory write permissions.',
   loading: 'Loading config…',
   retry: 'Retry',
   invalid: 'Check your input: size must be positive; margins can be any number.',
   busy: 'Saving…',
-  extraPetsHint:
-    "{n} more kind(s) come from files in the pet/ directory (<name>-config.json + <name>-animation/). Switch to them in the Kinds row above; Save writes back to each pack's own config, never into main-config.jsonc.",
-  kindLabel: 'Kinds',
-  kindMain: 'Built-in',
-  lastOfKind:
-    '"{entry}" has only this pet left — deleting it would remove the whole kind. Delete the pet pack files to remove it entirely.',
-  savePartial:
-    'Main pets saved, but {names} could not be written back: check that the pack config is valid and the directory is writable.',
-  notifyToggle: 'System notifications',
-  notifyToggleHint:
-    'OS-level toasts (bottom-right of the desktop) for conversation completion, failures, permission requests, and questions. By default they only appear while this window is unfocused.',
-  notifyWhenFocusedToggle: 'Notify while focused',
-  notifyWhenFocusedToggleHint:
-    'Also toast and speak work-status lines while this page is visible and focused. Off by default — turn it on if you do not want to miss completions and failures while looking at the window.',
   nameTooltipToggle: 'Name on hover',
   nameTooltipToggleHint:
     'Shows the pet name when the pointer hovers over it (replaces the native tooltip). Turning it off leaves only the pet itself: hit area, dragging and the right-click menu are unaffected, and the accessible name (aria-label) is kept. Applies to both the browser and the desktop window.',
-  automationSilentToggle: 'Silence scheduled runs',
-  automationSilentToggleHint:
-    'Runs started by scheduled tasks stay fully silent: no work status, no speech, no system notifications. Messages you send yourself are unaffected. Off by default.',
   clickSoundToggle: 'Click sound',
   clickSoundToggleHint:
     'Plays the built-in click sound (assets/sound/click-duck.wav, volume 0.5) when a pet is clicked; repeated clicks within 100ms play only once, so multiple pets never stack up. Turn it off for silence. Written to the user config together with Save.',
@@ -189,15 +156,6 @@ export const en: Record<Key, string> = {
   voiceVolumeLabel: 'Volume',
   voiceVolumeHint:
     'Playback volume as a 0–1 decimal: 1 is full volume (100%), 0 is muted. Changes loudness only and never re-synthesizes audio, so adjusting it costs nothing extra. All four kinds of speech share this one volume.',
-  menuTitle: 'Right-click menu',
-  menuHint:
-    'Top level only: click to hide, click again to add back (appended last); drag the ⠿ handle to reorder. Action pools and individual memes are unaffected.',
-  menuSummary: '{n} shown',
-  menuShown: 'Shown',
-  menuHidden: 'Hidden',
-  menuReset: 'Restore defaults',
-  menuDesktop: 'Desktop',
-  menuGrip: 'Drag to reorder',
   cardReset: 'Restore defaults',
   confirmReset:
     'Restore defaults? The fields on this card go back to the built-in defaults and are saved immediately; your changes on this card will be lost.',
@@ -290,14 +248,6 @@ export const en: Record<Key, string> = {
   chatImageLimitHint:
     'How many memes at most are listed to the model during chat ("first N" = the first N you wrote in the config, so move the ones you want sent to the front). That whole list is attached to every message and tokens grow linearly with the count, so a long list is pure burn; capping it to the first N makes the model pick only among those. 0 = no limit (send everything). Built-in default 10. Global default, shared by every pet (a pet pack may override it in its own kind file). Chat only — a whisper carries just the one meme it drew.',
   invalidChatImageLimit: 'Check the chat image limit: it must be a number ≥ 0 (0 = no limit).',
-  notifyTest: 'Test notification',
-  notifyTestOk: 'Test notification sent — check the bottom-right of your desktop.',
-  notifyDenyUnsupported: 'System notifications are not supported in this environment (no Notification API).',
-  notifyDenyBlocked: 'Notification permission is blocked by the browser.',
-  notifyDenyRejected: 'You chose "Block" in the permission prompt.',
-  notifyDenyError: 'Failed to request permission',
-  notifyGuide:
-    'Guide: click the 🔒/ⓘ icon next to the address bar → Site settings → Notifications → set to "Allow", then refresh and retry.',
   storageTitle: 'Uninstall & storage',
   storageHint:
     'Every location this plugin writes to. Deleting cache folders is harmless (they re-download / rebuild); deleting "plugin user data" loses your config and chat memory.',

@@ -21,7 +21,6 @@ function harness(): { lookup: ReturnType<typeof createPetLookup>; state: PollSta
   const paths: ConfigPaths = {
     defaultFile: join(dir, 'default.jsonc'),
     userFile: join(dir, 'main-config.jsonc'),
-    petDir: join(dir, 'pet'),
   };
   writeFileSync(
     paths.defaultFile,

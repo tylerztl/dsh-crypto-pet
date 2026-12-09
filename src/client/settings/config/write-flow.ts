@@ -9,15 +9,12 @@ import type { MergedConfig } from './read.ts';
 import type { Feedback } from '../actions.ts';
 import type { DialogState } from '../dialog.ts';
 import { persistSettings, syncSettings } from './persist.ts';
-import type { PackWrite } from './pack-writes.ts';
 import { validateForm } from './validate-form.ts';
 
 /** {@link createWriteFlow} 的依赖。 */
 export interface WriteFlowDeps {
   /** 现取要提交的全部字段。 */
   fields: () => SaveFields;
-  /** 现算有改动的种类层（与加载快照比较，main 不在其中）。 */
-  packWrites: () => readonly PackWrite[];
   /** 当前是否正在保存（重入保护）。 */
   busy: () => boolean;
   /** 置保存中标志；写盘期间表单整体禁用。 */
@@ -34,8 +31,6 @@ export interface WriteFlowDeps {
   userFile: () => string;
   /** 文案翻译。 */
   t: (key: string) => string;
-  /** 真的删掉选中的宠物（校验与确认都过了才会调）。 */
-  onRemove: () => void;
 }
 
 /** 保存的可选项。 */
@@ -87,18 +82,13 @@ export function createWriteFlow(deps: WriteFlowDeps): WriteFlow {
     setBusy(true);
     setMsg({ kind: '', text: '' });
     try {
-      const result = await persistSettings(fields, deps.packWrites(), options.force === true, deps.userFile());
+      const result = await persistSettings(fields, options.force === true, deps.userFile());
       if (result.kind === 'ok') {
         setMsg({ kind: 'ok', text: t('saved') });
         return;
       }
       if (result.kind === 'corrupt') {
         setDialog({ kind: 'corrupt', path: result.path });
-        return;
-      }
-      // main 已落盘、部分种类没写成功：必须如实说，否则用户会以为整包都没保存。
-      if (result.kind === 'partial') {
-        setMsg({ kind: 'err', text: t('savePartial').replace('{names}', result.failed.join('、')) });
         return;
       }
       setMsg({ kind: 'err', text: t(result.kind === 'invalid' ? 'saveInvalid' : 'saveError') });
@@ -132,8 +122,7 @@ export function createWriteFlow(deps: WriteFlowDeps): WriteFlow {
       const pending = deps.dialog();
       if (pending === null) return;
       setDialog(null);
-      if (pending.kind === 'remove') deps.onRemove();
-      else if (pending.kind === 'corrupt') void save({ force: true });
+      if (pending.kind === 'corrupt') void save({ force: true });
       else if (pending.kind === 'sync') void doSync();
     },
   };

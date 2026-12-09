@@ -64,7 +64,6 @@ const BASE = {
   },
   whisperPrompt: '你是桌面宠物',
   chatMemoryRounds: 4,
-  notificationsEnabled: true,
   eventsRefreshSec: { balance: 1800, whisper: 300 },
 };
 
@@ -85,7 +84,6 @@ function cases(suite: Suite): void {
     const paths: ConfigPaths = {
       defaultFile: join(dir, 'default.jsonc'),
       userFile: join(dir, 'main-config.jsonc'),
-      petDir: join(dir, 'pet'), // 不存在 = 无文件宠物，scanPetFiles 兜底
     };
     writeFileSync(paths.defaultFile, JSON.stringify(BASE));
     writeFileSync(paths.userFile, JSON.stringify(suite.overlay));
@@ -191,51 +189,12 @@ describe('readAllConfig —— animations.sleep（可选段）校验', () => {
   });
 });
 
-describe('readAllConfig —— animations.baifan（内置玩法动画，可选段）校验', () => {
-  /** 用给定 baifan 覆盖内置默认的 animations，读回成品里 main 条目的 animations */
-  function mergedAnimations(baifan: unknown): Record<string, unknown> {
-    const animations = baifan === undefined ? BASE.animations : { ...BASE.animations, baifan };
-    return readAllConfig(withBase({}, { animations })).main.animations as Record<string, unknown>;
-  }
-
-  /** 合法的五个槽位（顺序即玩法契约，见 shared/types 的 Animations） */
-  const SLOTS = ['跑向底部', '侧身追', '期待', '吃碗饭', '吃饭团'];
-
-  test('合法的五个名字原样保留', () => {
-    assert.deepEqual(mergedAnimations(SLOTS).baifan, SLOTS);
-  });
-
-  test('不写 baifan：合法，该条目只是没有这个玩法（其余动画不受影响）', () => {
-    const anim = mergedAnimations(undefined);
-    assert.equal(anim.baifan, undefined);
-    assert.deepEqual(anim.idle, BASE.animations.idle);
-  });
-
-  test('非法形态整段回退默认：少一个 / 多一个 / 空串 / 非字符串 / 非数组', () => {
-    const bad: unknown[] = [
-      ['跑向底部', '侧身追', '期待', '吃碗饭'],
-      [...SLOTS, '吃饭团'],
-      ['跑向底部', '侧身追', '期待', '吃碗饭', ''],
-      ['跑向底部', '侧身追', '期待', '吃碗饭', 1],
-      'baifan',
-    ];
-    for (const baifan of bad) {
-      assert.deepEqual(
-        mergedAnimations(baifan),
-        BASE.animations,
-        `非法 baifan 必须整段回退：${JSON.stringify(baifan)}`,
-      );
-    }
-  });
-});
-
 /** 跑一趟 readAllConfig：base 为内置默认（可注入表情包开关），overlay 为用户层 */
 function withBase(baseExtra: Record<string, unknown>, overlay?: Record<string, unknown>): ConfigPaths {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-crypto-pet-config-test-'));
   const paths: ConfigPaths = {
     defaultFile: join(dir, 'default.jsonc'),
     userFile: join(dir, 'main-config.jsonc'),
-    petDir: join(dir, 'pet'),
   };
   writeFileSync(paths.defaultFile, JSON.stringify({ ...BASE, ...baseExtra }));
   if (overlay) writeFileSync(paths.userFile, JSON.stringify(overlay));
@@ -254,7 +213,6 @@ function pathsWithUser(raw: string | null): { paths: ConfigPaths; dir: string } 
     defaultFile: join(dir, 'default.jsonc'),
     userFile: join(dir, 'main-config.jsonc'),
     legacyUserFile: join(dir, 'main-config.json'),
-    petDir: join(dir, 'pet'),
   };
   writeFileSync(paths.defaultFile, JSON.stringify(BASE));
   if (raw !== null) writeFileSync(paths.userFile, raw);
@@ -375,14 +333,14 @@ describe('readUserConfig —— 用户层读取必须容忍 JSONC 注释（保�
         ',\n  "memes": { "可爱": "我改过的描述" }\n}\n',
     );
     try {
-      const out = saveUserConfig({ pets: PETS, notificationsEnabled: true }, readUserConfig(paths)) as Record<
+      const out = saveUserConfig({ pets: PETS, clickSoundEnabled: true }, readUserConfig(paths)) as Record<
         string,
         unknown
       >;
       assert.deepEqual(out.animations, BASE.animations, 'animations 不得在保存时丢失');
       assert.deepEqual(out.physics, BASE.physics, 'physics 不得在保存时丢失');
       assert.deepEqual(out.memes, { 可爱: '我改过的描述' }, '手写的 memes 不得在保存时丢失');
-      assert.equal(out.notificationsEnabled, true, '白名单字段仍以请求体为准');
+      assert.equal(out.clickSoundEnabled, true, '白名单字段仍以请求体为准');
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -438,44 +396,6 @@ describe('saveUserConfig —— 悬浮显示名字开关（nameTooltipEnabled）
       unknown
     >;
     assert.equal(out.nameTooltipEnabled, false);
-  });
-});
-
-describe('saveUserConfig —— 自动化任务静默开关（automationSilent）', () => {
-  test('非法值整包拒绝（与其它全局布尔同口径）', () => {
-    assert.equal(saveUserConfig({ pets: PETS, automationSilent: 'false' }, undefined), null);
-    assert.equal(saveUserConfig({ pets: PETS, automationSilent: 1 }, undefined), null);
-  });
-
-  test('请求体没带 → 透传磁盘旧值', () => {
-    const out = saveUserConfig({ pets: PETS }, { automationSilent: true }) as Record<string, unknown>;
-    assert.equal(out.automationSilent, true);
-  });
-
-  test('请求体带了 → 以请求体为准', () => {
-    const out = saveUserConfig({ pets: PETS, automationSilent: true }, { automationSilent: false }) as Record<
-      string,
-      unknown
-    >;
-    assert.equal(out.automationSilent, true);
-  });
-});
-
-describe('saveUserConfig —— 一级菜单（menu）', () => {
-  test('非法值整包拒绝：不是字符串数组、或元素为空串，都当没写', () => {
-    assert.equal(saveUserConfig({ pets: PETS, menu: 'chat' }, undefined), null);
-    assert.equal(saveUserConfig({ pets: PETS, menu: [1] }, undefined), null);
-    assert.equal(saveUserConfig({ pets: PETS, menu: ['  '] }, undefined), null);
-  });
-
-  test('请求体没带 → 透传磁盘旧值（设置页不碰它时不该丢用户的自定义菜单）', () => {
-    const out = saveUserConfig({ pets: PETS }, { menu: ['chat'] }) as Record<string, unknown>;
-    assert.deepEqual(out.menu, ['chat']);
-  });
-
-  test('请求体带了 → 以请求体为准；空数组是有效值（恢复默认）', () => {
-    const out = saveUserConfig({ pets: PETS, menu: [] }, { menu: ['chat'] }) as Record<string, unknown>;
-    assert.deepEqual(out.menu, [], '空数组代表「没配过」，不能被当成没传而保留旧值');
   });
 });
 
@@ -1250,7 +1170,6 @@ describe('syncUserConfigFromDefault —— 同步（内置默认原文写入用�
     const paths: ConfigPaths = {
       defaultFile: join(dir, 'default.jsonc'),
       userFile: join(dir, 'dsh-crypto-pet', 'main-config.jsonc'),
-      petDir: join(dir, 'pet'),
     };
     writeFileSync(paths.defaultFile, raw);
     return { paths, dir };

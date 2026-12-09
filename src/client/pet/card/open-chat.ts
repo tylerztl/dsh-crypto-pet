@@ -1,10 +1,10 @@
 /**
- * 打开对话的隐式入口：拖拽落到宠物上、悬停时按 L、悬停时粘贴一张图。
+ * 打开对话的隐式入口：拖拽落到宠物上、悬停时粘贴一张图。
  * 只在调用方生命周期内注册，卸载时全部摘除；不认为自己是 React 组件，也不碰状态。
  * 菜单项那条入口由调用方直接接线，不在这里。
  * @module dsh-crypto-pet/src/client/pet/card/open-chat
  */
-import { isChatHotkey, isTypingTarget } from '../../../shared/chat/hotkey.ts';
+import { isTypingTarget } from '../../../shared/chat/hotkey.ts';
 import { firstImageFromClipboard } from '../../../shared/chat/image-pick.ts';
 import { claimFileDragEnter, claimFileDragOver, claimFileDrop } from '../../file-drop.ts';
 
@@ -26,11 +26,6 @@ export interface OpenChatInput {
  */
 export function bindOpenChat(input: OpenChatInput): () => void {
   const { stage, isHovered, openChat } = input;
-  const onKeyDown = (e: KeyboardEvent): void => {
-    if (!isHovered() || !isChatHotkey(e)) return;
-    e.preventDefault();
-    openChat();
-  };
   const onPaste = (e: ClipboardEvent): void => {
     // 焦点在输入框里就是正常粘贴，抢了会把文字粘丢——那种情况有弹窗自己的处理器
     if (!isHovered() || isTypingTarget(e.target)) return;
@@ -47,13 +42,11 @@ export function bindOpenChat(input: OpenChatInput): () => void {
     const file = claimFileDrop(e);
     if (file !== undefined) openChat(file);
   };
-  document.addEventListener('keydown', onKeyDown, true);
   document.addEventListener('paste', onPaste, true);
   stage?.addEventListener('dragenter', claimFileDragEnter);
   stage?.addEventListener('dragover', onDragOver);
   stage?.addEventListener('drop', onDrop);
   return () => {
-    document.removeEventListener('keydown', onKeyDown, true);
     document.removeEventListener('paste', onPaste, true);
     stage?.removeEventListener('dragenter', claimFileDragEnter);
     stage?.removeEventListener('dragover', onDragOver);

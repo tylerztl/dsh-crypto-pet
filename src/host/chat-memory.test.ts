@@ -53,7 +53,6 @@ function tempWorkspace(overlay: Record<string, unknown> = {}) {
   const configPaths: ConfigPaths = {
     defaultFile: fileURLToPath(new URL('../../assets/config.jsonc', import.meta.url)),
     userFile: join(dir, 'main-config.jsonc'),
-    petDir: join(dir, 'pet'), // 不存在 = 无文件宠物
   };
   writeFileSync(configPaths.userFile, JSON.stringify(overlay));
   return { dir, configPaths, memeDir: join(dir, 'memes'), userRoot: join(dir, 'user') };

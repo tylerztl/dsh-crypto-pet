@@ -238,9 +238,9 @@ Object.assign(PetSprite.prototype, {
    * 这是渲染端专有的知识，主进程无从推断；同时上报控件矩形，菜单/聊天框外仍继续穿透。
    */
   inputBusy() {
-    // 可点的气泡（余额翻页、工作气泡跳会话、说话气泡戳破）同样是来源：它们长在窗口里、靠窗口级 click 触发，
-    // 却悬在平时穿透的余量区，正需要借 busy + 控件矩形把它们圈出来。
-    return this.dragState.active || this.menuOpen || this.chatOpen || this.alertsOpen || this.whisperClickable();
+    // 可点的说话气泡同样是来源：它长在窗口里、靠窗口级 click 触发，却悬在平时穿透的余量区，
+    // 正需要借 busy + 控件矩形把它圈出来。
+    return this.dragState.active || this.menuOpen || this.chatOpen || this.whisperClickable();
   },
 
   /** 说话气泡此刻是否可点：它正占着气泡槽就有内容，点下去是戳破。 */
@@ -266,9 +266,7 @@ Object.assign(PetSprite.prototype, {
     const rects = [];
     // 控件矩形 = 主进程允许接收点击的区域，矩形外继续穿透。可点的余额气泡悬在余量区，不登记就点不到。
     const controls = [
-      ...document.querySelectorAll(
-        '.dsh-crypto-pet-menu-column, .dsh-crypto-pet-chat, .pet-alerts-panel, .pet-bubble.is-clickable',
-      ),
+      ...document.querySelectorAll('.dsh-crypto-pet-menu-column, .dsh-crypto-pet-chat, .pet-bubble.is-clickable'),
     ];
     for (const el of this.inputRegionElements) {
       if (!controls.includes(el)) {
@@ -320,7 +318,7 @@ Object.assign(PetSprite.prototype, {
       return;
     }
     // 右键菜单/对话弹窗/待办面板开启：整窗保持可交互，关闭后恢复命中区判定
-    if (this.menuOpen || this.chatOpen || this.alertsOpen) {
+    if (this.menuOpen || this.chatOpen) {
       this.syncInputRegions(); // 级联菜单按悬停增减面板，及时更新占用区域
       this.setInteractive(true);
       this.setTip(false); // 菜单/弹窗期间提示让位，不跟浮层抢注意力
@@ -349,20 +347,23 @@ Object.assign(PetSprite.prototype, {
   onClick(e) {
     const d = this.dragState;
     if (d.active || d.dragging || this.justDragged) return;
-    // Ctrl（macOS 为 Cmd）+ 左键 = 呼出 DSH：与菜单首项同一动作，只是快捷键——
-    // 不播点击动画、也不参与积分，避免「摸一下宠物」变成「开窗口」。
+    // Ctrl（macOS 为 Cmd）+ 左键 = 打开「加密宠物」页：与菜单首项同一动作，只是快捷键。
     if (isOpenShortcut(e)) {
       this.stopThrow();
       this.stopMove();
-      // 与菜单首项同一条分派：桌面形态叫回宿主主窗口，其余形态打开已鉴权地址。
-      if (S.chooseOpenAction(OPEN_TARGET) === 'reveal') {
-        if (window.petBridge) window.petBridge.focusDshHost(config.revealScheme);
-      } else if (window.petBridge) window.petBridge.openDshSite(ORIGIN);
+      fetch(BASE + '/focus-panel', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ page: 'dsh-crypto-pet' }),
+      }).catch(() => {
+        /* 信号没送到也仍然尝试提窗口 */
+      });
+      if (window.petBridge) window.petBridge.focusDshHost(config.revealScheme);
       return;
     }
-    // 积分判定已在 onPointerDown（按下即触发）完成：已触发过就只收手停住，不再播普通点击动画
-    if (this.pressScoreFired) {
-      this.pressScoreFired = false;
+    // 触屏长按已弹出菜单：只收手停住，不再播普通点击动画。
+    if (this.pressMenuFired) {
+      this.pressMenuFired = false;
       this.stopThrow();
       this.stopMove();
       return;

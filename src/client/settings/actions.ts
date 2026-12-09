@@ -1,5 +1,5 @@
 /**
- * 操作区：保存、同步、测试通知三个按钮，以及两处反馈（保存 / 同步结果与测试通知结果分开）。
+ * 操作区：保存、同步两个按钮，以及保存 / 同步结果的就地反馈。
  * 「同步」会把内置默认整份覆盖用户层，副作用说明收进问号；反馈只在有内容时出现，不占位。
  * @module dsh-crypto-pet/src/client/settings/actions
  */
@@ -19,14 +19,12 @@ export interface ActionsProps {
   busy: boolean;
   /** 保存 / 同步的结果。 */
   msg: Feedback;
-  /** 测试通知的结果。 */
-  permMsg: Feedback;
   /** 保存全部配置。 */
   onSave: () => void;
+  /** 重载配置（不写盘）。 */
+  onReload: () => void;
   /** 请求同步（会先弹确认）。 */
   onSync: () => void;
-  /** 发一条测试系统通知。 */
-  onTestNotification: () => void;
 }
 
 /**
@@ -40,7 +38,7 @@ export function makeActions(rt: SettingsRuntime): FunctionComponent<ActionsProps
   const { tip, q } = makeUiKit({ h, t });
 
   return function Actions(props: ActionsProps) {
-    const { busy, msg, permMsg } = props;
+    const { busy, msg } = props;
     return h('div', {
       className: 'dsh-crypto-pet-cfg__actions',
       children: [
@@ -56,28 +54,22 @@ export function makeActions(rt: SettingsRuntime): FunctionComponent<ActionsProps
         h('button', {
           type: 'button',
           disabled: busy,
+          onClick: props.onReload,
+          className: 'dsh-crypto-pet-cfg__btn',
+          children: t('reload'),
+        }),
+        h('button', {
+          type: 'button',
+          disabled: busy,
           onClick: props.onSync,
           className: 'dsh-crypto-pet-cfg__btn',
           children: t('sync'),
         }),
-        h('button', {
-          type: 'button',
-          onClick: props.onTestNotification,
-          className: 'dsh-crypto-pet-cfg__btn',
-          children: t('notifyTest'),
-        }),
         q(t('syncHint')),
-        // 两个反馈各归各的：msg 是保存 / 同步结果，permMsg 是测试通知结果。
         msg.text
           ? h('span', {
               className: 'dsh-crypto-pet-cfg__msg' + (msg.kind === 'err' ? ' is-err' : ''),
               children: msg.text,
-            })
-          : null,
-        permMsg.text
-          ? h('span', {
-              className: 'dsh-crypto-pet-cfg__msg' + (permMsg.kind === 'err' ? ' is-err' : ''),
-              children: permMsg.text,
             })
           : null,
       ],

@@ -5,7 +5,11 @@ import type { Key } from './zh.ts';
 
 export const de: Record<Key, string> = {
   nav: 'Desktop-Pet-Konfiguration',
-  intro: 'Mehrere Pets verwalten: Jedes Pet hat eigene Größe und Position (gilt sofort nach dem Speichern).',
+  groupBasic: 'Darstellung',
+  groupPreference: 'Präferenzen',
+  groupAppearance: 'Stimme',
+  groupAi: 'Modelle',
+  groupPhysics: 'Bewegung',
   // 卡片标题与卡片级说明；说明统一进问号气泡。
   petCardTitle: 'Pet-Konfiguration',
   avatarLabel: 'Avatar',
@@ -26,36 +30,14 @@ export const de: Record<Key, string> = {
   // 「/」命令菜单的行标题（图标由 app.ts 经 command-faces.ts 补上）。
   'cmd.chat': 'Chat',
   'cmd.pet': 'Pet',
-  'cmd.balance': 'Guthaben',
   'shortcut.open': 'Pet-Chat öffnen',
   'shortcut.chat': 'Chatfenster öffnen',
   'shortcut.hear': 'Spracheingabe',
   'shortcut.capture': 'Bildschirmfoto in den Chat',
-  shortcutCardTitle: 'Tastenkürzel',
-  shortcutCardHint: 'Aufgeklappt zwei Gruppen: Pet-Tastenkürzel und globale Tastenkürzel.',
-  shortcutRowChat: 'Chat öffnen',
-  shortcutRowHold: 'Zum Sprechen halten',
-  shortcutRowHear: 'Spracheingabe',
-  shortcutRowCapture: 'Bildschirmfoto',
-  shortcutRowPaste: 'Bild einfügen',
-  shortcutRowTodo: 'Aufgaben',
-  shortcutRowSleep: 'Schlafen / Aufwachen',
-  shortcutRowDisplay: 'Anzeigeposition',
-  shortcutRowSidebar: 'Seitenleisten-Chat öffnen',
-  shortcutGroupPet: 'Pet-Tastenkürzel',
-  shortcutGroupPetHint:
-    'Im Web genügt der Zeiger auf dem Pet. Im Desktop-Fenster zuerst auf das Pet klicken, damit es den Tastaturfokus bekommt.',
-  shortcutGroupGlobal: 'Globale Tastenkürzel',
-  shortcutGroupGlobalHint:
-    'Werden von DSH im Web und im Desktop-Fenster verteilt; änderbar unter Einstellungen → Allgemein → Tastenkürzel.',
-  petsLabel: 'Pet-Liste',
   add: 'Pet hinzufügen',
-  remove: 'Entfernen',
-  confirmRemove: 'Pet „{id}" wirklich löschen?',
   confirmTitle: 'Aktion bestätigen',
   cancel: 'Abbrechen',
   ok: 'Verstanden',
-  atLeastOne: 'Mindestens ein Pet muss erhalten bleiben.',
   emptyPets: 'Noch keine Pets – auf „Pet hinzufügen" klicken, um eines zu erstellen.',
   sizeLabel: 'Größe (Breite px)',
   sizeHint: 'Höhe automatisch = Breite × 9/16.',
@@ -90,7 +72,10 @@ export const de: Record<Key, string> = {
   marginY: 'Vertikaler Versatz',
   save: 'Speichern',
   saveHotkey: 'Ctrl+S / Cmd+S',
-  sync: 'Synchronisieren',
+  reload: 'Konfig neu laden',
+  reloaded: 'Konfiguration neu geladen.',
+  reloadError: 'Konfiguration konnte nicht neu geladen werden.',
+  sync: 'Standardwerte',
   confirmSync:
     'Wirklich synchronisieren? Die mitgelieferte Standardkonfiguration (alle Felder + Kommentare) überschreibt die Benutzerkonfiguration; Ihre aktuellen Anpassungen gehen verloren.',
   corruptTitle: 'Benutzerkonfiguration beschädigt – nicht gespeichert',
@@ -120,26 +105,9 @@ export const de: Record<Key, string> = {
   retry: 'Erneut versuchen',
   invalid: 'Bitte Eingaben prüfen: Größe muss positiv sein, Ränder dürfen beliebige Zahlen sein.',
   busy: 'Wird gespeichert…',
-  extraPetsHint:
-    'Weitere {n} Art(en) stammen aus Dateien im Verzeichnis pet/ (<Name>-config.json + <Name>-animation/); oben in der Zeile „Arten" umschalten und bearbeiten. Speichern schreibt jeweils in die eigene Paketkonfiguration, nie in main-config.jsonc.',
-  kindLabel: 'Arten',
-  kindMain: 'Integriert',
-  lastOfKind:
-    '„{entry}" hat nur noch dieses eine Pet – beim Löschen verschwindet die ganze Art. Zum vollständigen Entfernen die Pet-Pack-Dateien löschen.',
-  savePartial:
-    'Haupt-Pets gespeichert, aber {names} konnten nicht zurückgeschrieben werden: Prüfen Sie, ob die Pack-Konfiguration gültig und das Verzeichnis beschreibbar ist.',
-  notifyToggle: 'Systembenachrichtigungen',
-  notifyToggleHint:
-    'System-Toasts (unten rechts auf dem Desktop) bei Abschluss einer Konversation, Fehlern, Berechtigungsanfragen und Rückfragen. Standardmäßig nur, wenn das Fenster nicht fokussiert ist.',
-  notifyWhenFocusedToggle: 'Auch bei Fokus benachrichtigen',
-  notifyWhenFocusedToggleHint:
-    'Zeigt Toasts und liest Arbeitsstatus-Zeilen auch dann vor, wenn diese Seite sichtbar und das Fenster fokussiert ist. Standardmäßig aus – einschalten, wenn Abschlüsse und Fehler auch beim Hinsehen nicht verloren gehen sollen.',
   nameTooltipToggle: 'Hover-Name',
   nameTooltipToggleHint:
     'Zeigt den Namen, wenn der Zeiger über dem Pet ist (ersetzt den nativen Tooltip). Aus = nur das Pet: Trefferfläche, Ziehen und Rechtsklick-Menü bleiben unverändert, der barrierefreie Name (aria-label) bleibt erhalten. Gilt für Browser und Desktop-Fenster.',
-  automationSilentToggle: 'Geplante Läufe stumm',
-  automationSilentToggleHint:
-    'Von Zeitplan-Aufgaben gestartete Runden bleiben völlig stumm: kein Arbeitsstatus, keine Sprachausgabe, keine Benachrichtigungen. Eigene Nachrichten sind nicht betroffen. Standardmäßig aus.',
   clickSoundToggle: 'Klick-Sound',
   clickSoundToggleHint:
     'Beim Klick auf ein Pet ertönt der integrierte Klick-Sound (assets/sound/click-duck.wav, Lautstärke 0.5); Klicks innerhalb von 100 ms werden nur einmal abgespielt, auch bei mehreren Pets überlagert sich nichts. Aus = völlig stumm. Wird beim „Speichern" in die Benutzerkonfiguration geschrieben.',
@@ -190,15 +158,6 @@ export const de: Record<Key, string> = {
   voiceVolumeLabel: 'Lautstärke',
   voiceVolumeHint:
     'Wiedergabelautstärke als Dezimalzahl 0–1: 1 ist die maximale Lautstärke (100 %), 0 ist stumm. Ändert nur die Lautheit und synthetisiert kein Audio neu, kostet also nichts extra. Alle vier Arten von Sprachausgabe teilen sich diese eine Lautstärke.',
-  menuTitle: 'Rechtsklick-Menü',
-  menuHint:
-    'Nur die oberste Ebene: Klick blendet aus, erneuter Klick fügt am Ende wieder hinzu; am Griff ⠿ ziehen ändert die Reihenfolge. Aktionspools und einzelne Bilder bleiben unverändert.',
-  menuSummary: '{n} aktiv',
-  menuShown: 'Angezeigt',
-  menuHidden: 'Ausgeblendet',
-  menuReset: 'Standard wiederherstellen',
-  menuDesktop: 'Desktop',
-  menuGrip: 'Zum Sortieren ziehen',
   cardReset: 'Auf Standard zurücksetzen',
   confirmReset:
     'Auf Standard zurücksetzen? Die Felder dieser Karte werden auf die mitgelieferten Standardwerte zurückgesetzt und sofort gespeichert; Ihre Änderungen an dieser Karte gehen verloren.',
@@ -290,15 +249,6 @@ export const de: Record<Key, string> = {
   chatImageLimitHint:
     'Wie viele Memes beim Chat höchstens an das Modell gelistet werden („erste N" = die ersten N in der Konfiguration; was bevorzugt gesendet werden soll, nach vorne verschieben). Die ganze Liste wird an jede Nachricht angehängt, Token wachsen linear mit der Anzahl – eine lange Liste kostet nur. Mit der Grenze auf die ersten N wählt das Modell nur daraus. 0 = keine Grenze (alles senden). Integrierter Standard 10. Globaler Standard für alle Pets (ein Pet-Pack kann ihn in seiner Art-Datei überschreiben). Nur Chat-Auswahl: Flüstern führt nur das gezogene Meme mit.',
   invalidChatImageLimit: 'Bitte das Limit für Chat-Bilder prüfen: Zahl ≥ 0 erforderlich (0 = keine Grenze).',
-  notifyTest: 'Testbenachrichtigung',
-  notifyTestOk: 'Testbenachrichtigung gesendet – bitte unten rechts auf dem Desktop prüfen.',
-  notifyDenyUnsupported:
-    'Systembenachrichtigungen werden in dieser Umgebung nicht unterstützt (keine Notification-API).',
-  notifyDenyBlocked: 'Die Benachrichtigungsberechtigung ist im Browser blockiert.',
-  notifyDenyRejected: 'Sie haben im Berechtigungsdialog „Blockieren" gewählt.',
-  notifyDenyError: 'Fehler beim Anfordern der Berechtigung',
-  notifyGuide:
-    'Anleitung: links neben der Adressleiste auf 🔒/ⓘ klicken → „Website-Einstellungen" → „Benachrichtigungen" → auf „Zulassen" setzen, Seite neu laden und erneut versuchen.',
   storageTitle: 'Deinstallation & Speicher',
   storageHint:
     'Alle Orte, an denen das Plugin auf diesem Rechner Daten ablegt. Cache löschen ist unschädlich (wird automatisch neu geladen/neu aufgebaut); „Plugin-Benutzerdaten" löschen kostet Konfiguration und Chat-Gedächtnis.',

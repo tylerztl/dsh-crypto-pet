@@ -31,13 +31,12 @@ export async function handleAssetsRoutes(deps: PetRouteDeps, input: RouteInput):
   // （同目录还有 config.jsonc）。对话面板拿它当宠物头像。
   // 带 ?root=<素材根> 时先找该宠物的自定义头像（pet/<素材根>-avatar.<ext>），没有就回退包内 logo：
   // 「没上传过」与「上传后又删掉」都由这一处兜底，前端不必区分。
-  // main 不查自定义文件：pet/ 只归 pet pack，内置条目永远用包内 logo。
   // 参数叫 root 而不是 pet：这里要的是素材根（目录前缀），不是 pets[].id。
   if (scope === 'logo') {
     if (restParts.length > 0)
       return { kind: 'text', status: 400, body: 'dsh-crypto-pet: expected /dsh-crypto-pet/logo' };
     const assetRoot = (url.searchParams.get('root') ?? '').trim();
-    if (assetRoot !== '' && assetRoot !== 'main') {
+    if (assetRoot !== '') {
       // 素材根是标识符不是路径片段：含分隔符/保留字符即显式 400，早于任何路径拼接。
       if (!isValidPetId(assetRoot)) return { kind: 'text', status: 400, body: 'dsh-crypto-pet: invalid asset root' };
       const own = petAvatarFile(petConfigDir, assetRoot);

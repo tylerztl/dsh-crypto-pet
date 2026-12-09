@@ -9,7 +9,6 @@
 import { trimTrail, type DragSample } from '../../../shared/physics.ts';
 import { impactAnimReady } from '../../../shared/physics/impact.ts';
 import { pick } from '../../../shared/pickers.ts';
-import { clickScore, mountScorePopup, SCORE_MIN_SPEED, spawnScoreBurst } from '../../../shared/score-popup.ts';
 import { DRAG_THRESHOLD, SLINGSHOT_DOUBLE_MS } from '../../../shared/constants.ts';
 import { createDragFollow } from './drag-follow.ts';
 import { createTouchPress } from './touch-press.ts';
@@ -167,26 +166,6 @@ const log = (petId: string, message: string): void => {
  * @param y - 指针纵坐标（px）。
  * @returns 是否打过分；调用方据此让随后的 click 不再播普通点击动画。
  */
-function noteGrab(current: DragCard, x: number, y: number): boolean {
-  const grab = current.grabVelocity();
-  const speed = grab ? Math.hypot(grab.vx, grab.vy) : 0;
-  log(
-    current.petId,
-    'grab vx=' +
-      (grab ? Math.round(grab.vx) : 0) +
-      ' vy=' +
-      (grab ? Math.round(grab.vy) : 0) +
-      ' |v|=' +
-      Math.round(speed),
-  );
-  if (speed < SCORE_MIN_SPEED) return false;
-  const score = clickScore(speed, current.size);
-  log(current.petId, 'click-score speed=' + Math.round(speed) + ' size=' + current.size + ' -> +' + score);
-  spawnScoreBurst(x, y);
-  mountScorePopup({ x, y, score, speed, size: current.size });
-  return true;
-}
-
 /**
  * 造拖拽驱动。
  *
@@ -197,7 +176,8 @@ export function createDrag(card: () => DragCard): Drag {
   let press: PressState = { ...IDLE_PRESS };
   /** 「刚拖完」窗口的截止时刻（ms）；用时刻而不是定时器，读的时候再判，少一个待清理的句柄。 */
   let justDraggedUntil = 0;
-  let pressScoreFired = false;
+  /** 触屏长按已弹出菜单：随后的 click 不再播普通点击动画。 */
+  let pressMenuFired = false;
   let lastPressAt = 0;
   /** 指针轨迹采样，供初速估算。 */
   let trail: DragSample[] = [];
@@ -226,7 +206,7 @@ export function createDrag(card: () => DragCard): Drag {
     onMenu: (target) => {
       // 结束本次按压：松手时既不抛掷也不播点击动画。
       press.active = false;
-      pressScoreFired = true;
+      pressMenuFired = true;
       if (target.el.hasPointerCapture(target.pointerId)) target.el.releasePointerCapture(target.pointerId);
       log(card().petId, '-> [TOUCH-MENU]');
       // 与鼠标右键同一入口：派发 contextmenu 交给右键处理。
@@ -290,8 +270,6 @@ export function createDrag(card: () => DragCard): Drag {
     // 用户点了或拖了这只宠物就是接管：立即本地解冻并 force 释放宿主锁。
     // 先本地解冻是为了不等一次往返；此刻确实有锁，乐观释放是安全的。
     if (c.isFrozen()) c.releaseLock();
-    // 抓取瞬间的积分：手速够快就打分，随后这次 click 不再播普通点击动画。
-    pressScoreFired = noteGrab(c, e.clientX, e.clientY);
     // 空中抓取：停掉抛掷、漫游与弹簧跟随，从当前落点开始拖拽。
     c.stopFlight();
     follow.stop();
@@ -432,9 +410,9 @@ export function createDrag(card: () => DragCard): Drag {
   const onClick = (): void => {
     const c = card();
     if (press.active || press.dragging || performance.now() < justDraggedUntil) return;
-    // 本次按下已触发过积分：只收手停住，不再播普通点击动画。
-    if (pressScoreFired) {
-      pressScoreFired = false;
+    // 触屏长按已弹出菜单：只收手停住，不再播普通点击动画。
+    if (pressMenuFired) {
+      pressMenuFired = false;
       c.stopFlight();
       c.stopAutonomy();
       return;

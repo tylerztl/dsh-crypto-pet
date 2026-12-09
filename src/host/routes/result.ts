@@ -32,7 +32,6 @@ export type ResultReason =
   | 'pose-unavailable'
   | 'provider-missing'
   | 'sleeping'
-  | 'todo-not-found'
   | 'too-many-items'
   | 'too-many-owners'
   | 'unknown-animation'

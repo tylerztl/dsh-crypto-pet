@@ -23,7 +23,7 @@ export async function handleAttachmentRoutes(deps: PetRouteDeps, input: RouteInp
     const id = url.searchParams.get('id') ?? '';
     if (!ATTACHMENT_ID.test(id)) return { kind: 'text', status: 400, body: 'dsh-crypto-pet: invalid attachment id' };
     const sink = deps.optionalService('attachments') as PetImageSink | undefined;
-    // 独立模式没有附件服务：取图直接不可用（与 POST /chat 的图片能力同一降级口径）
+    // 宿主没有附件服务时：取图直接不可用（与 POST /chat 的图片能力同一降级口径）
     const file = locate(sink, id);
     if (file === undefined) return { kind: 'text', status: 404, body: 'dsh-crypto-pet: attachment not found' };
     const contentType = sniffImageType(file);

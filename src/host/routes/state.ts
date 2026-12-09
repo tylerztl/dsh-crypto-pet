@@ -1,5 +1,5 @@
 /**
- * 轮询侧数据：/models 模型目录、/state 全局快照（支持 since/timeout 长轮询）、/work-status 工作状态写入。
+ * 轮询侧数据：/models 模型目录、/state 全局快照（支持 since/timeout 长轮询）。
  *
  * 不生成状态，只汇总 store 里的当前值。
  * 依赖（PetRouteDeps）显式传入，模块内不读全局、不建状态。

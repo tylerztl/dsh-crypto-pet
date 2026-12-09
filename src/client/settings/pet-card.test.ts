@@ -80,10 +80,8 @@ describe('PetCard —— 宠物配置卡', () => {
     const tree = PetCard({
       pet: null,
       busy: false,
-      msg: { kind: '', text: '' },
       entryPrompt: '',
       onChange: () => {},
-      onSave: () => {},
       onRemove: () => {},
     } as never);
     assert.equal(flatten(tree).length, 1);
@@ -161,14 +159,12 @@ describe('PetCard —— 宠物配置卡', () => {
     assert.ok(flatten(tree).some((node) => node.props.children === 'personaCount'));
   });
 
-  test('忙时全部控件禁用；保存结果就近显示', () => {
+  test('忙时全部控件禁用', () => {
     const tree = PetCard({
       pet,
       busy: true,
-      msg: { kind: 'err', text: '保存失败' },
       entryPrompt: '',
       onChange: () => {},
-      onSave: () => {},
       onRemove: () => {},
     } as never);
     const controls = flatten(tree).filter((node) => node.tag === 'input' || node.tag === 'textarea');
@@ -177,12 +173,6 @@ describe('PetCard —— 宠物配置卡', () => {
     const pickers = flatten(tree).filter((node) => Array.isArray(node.props.options));
     assert.equal(pickers.length, 2, '显示位置与角落两个下拉都要渲染');
     for (const node of pickers) assert.equal(node.props.disabled, true, '下拉应被禁用');
-    assert.ok(
-      flatten(tree).some(
-        (node) => node.props.children === '保存失败' && String(node.props.className).includes('is-err'),
-      ),
-      '错误反馈要带 is-err（红字）',
-    );
   });
 });
 

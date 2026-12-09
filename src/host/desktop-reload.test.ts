@@ -20,8 +20,6 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-import { MENU_LABELS } from '../shared/menu/catalog.ts';
-
 /** 包内文件源码（守卫用；相对 src/host/ 解析） */
 const readSource = (rel: string): string => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8');
 
@@ -54,24 +52,20 @@ describe('桌面端「重载配置」—— 菜单 → 宿主重启 Helper', () 
     );
   });
 
-  test('桌面端：菜单项存在、动作有分支，且请求的路由名与宿主一致', () => {
-    assert.equal(MENU_LABELS.reload, '重载配置', '菜单文案的唯一来源里必须有这一项');
+  test('网页设置操作条：重载按钮存在，且请求的路由名与宿主一致', () => {
+    const page = readSource('../client/alerts/page.ts');
     assert.ok(
-      /label: S\.MENU_LABELS\.reload, action: 'reload'/.test(sprite),
-      '桌面端右键菜单必须有「重载配置」项，且文案取自 MENU_LABELS',
+      /fetch\(ROUTE_PATH \+ '\/reload', \{ method: 'POST' \}\)/.test(page),
+      '「加密宠物 → 设置」的重载动作必须请求 /reload',
     );
-    assert.ok(/leaf\.action === 'reload'/.test(sprite), 'onMenuAction 必须有 reload 分支（否则点了没反应）');
-    const m = /fetch\(BASE \+ '\/([a-z-]+)', \{ method: 'POST' \}\)/.exec(sprite);
-    assert.ok(m, "reloadDesktop() 必须 POST 到 BASE + '/<路由名>'（bridge 已支持 POST，无需新增 IPC）");
-    const route = m[1];
-    assert.ok(
-      new RegExp(`rest === '${route}'`).test(host),
-      `桌面端请求的路由 /${route} 在宿主不存在（改名只改了一侧）`,
-    );
+    assert.ok(/rest === 'reload'/.test(host), '网页请求的 /reload 在宿主不存在');
   });
 
-  test('浏览器端不注入该项：网页刷新即可，重载是桌面专属', () => {
-    assert.ok(!/action: 'reload'/.test(clientPet), '浏览器端不得有 reload 菜单项（它会重启整个桌面 Helper）');
+  test('右键菜单不再放重载：桌面/网页菜单只留打开网站与回位', () => {
+    assert.ok(!/action: 'reload'/.test(sprite), '桌面右键菜单不得再有 reload（已移到网页控制区）');
+    assert.ok(!/action: 'reload'/.test(clientPet), 'renderer 入口不得注入 reload');
+    const entry = readSource('../client/pet/card/entry.ts');
+    assert.ok(!/action: 'reload'/.test(entry), '网页右键菜单不得再有 reload');
   });
 
   test('requestRestart 是唯一的重启入口：四个写接口与「重载配置」都走它', () => {

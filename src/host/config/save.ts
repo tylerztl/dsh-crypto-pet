@@ -84,23 +84,11 @@ export function saveUserConfig(
     if (sizePercent !== undefined && sizePercent !== null) pet.sizePercent = sizePercent;
     out.push(pet);
   }
-  const ne = o.notificationsEnabled;
-  if (ne !== undefined && typeof ne !== 'boolean') return null;
-  // 前台聚焦时也提醒（全局布尔，与 notificationsEnabled 同语义）：传了必须是布尔，没传走透传保留
-  const nwf = o.notifyWhenFocused;
-  if (nwf !== undefined && typeof nwf !== 'boolean') return null;
-  // 点击音效开关（全局布尔，与 notificationsEnabled 同语义）：传了必须是布尔，没传走透传保留
   const cse = o.clickSoundEnabled;
   if (cse !== undefined && typeof cse !== 'boolean') return null;
   // 悬浮名字提示开关（全局布尔，与 clickSoundEnabled 同语义）：传了必须是布尔，没传走透传保留
   const nte = o.nameTooltipEnabled;
   if (nte !== undefined && typeof nte !== 'boolean') return null;
-  // 自动化任务静默开关（全局布尔，与 nameTooltipEnabled 同语义）：传了必须是布尔，没传走透传保留
-  const aus = o.automationSilent;
-  if (aus !== undefined && typeof aus !== 'boolean') return null;
-  // 一级菜单选显与顺序（条目级字符串数组）：传了就整段校验后进白名单，没传走透传保留
-  const mn = o.menu;
-  if (mn !== undefined && !topFieldValid('menu', mn)) return null;
   const wie = o.whisperImageEnabled;
   if (wie !== undefined && typeof wie !== 'boolean') return null;
   const cie = o.chatImageEnabled;
@@ -187,12 +175,8 @@ export function saveUserConfig(
   // 白名单可编辑字段：pets 来自请求体，其余（四个全局开关 / physics / 两个模型 /
   // 对话历史条数）同样只在请求体真的传了时才写（未传则走下面的透传保留，不凭空造值）
   const outConfig: { pets: unknown[]; [key: string]: unknown } = { pets: out };
-  if (ne !== undefined) outConfig.notificationsEnabled = ne;
-  if (nwf !== undefined) outConfig.notifyWhenFocused = nwf;
   if (cse !== undefined) outConfig.clickSoundEnabled = cse;
   if (nte !== undefined) outConfig.nameTooltipEnabled = nte;
-  if (aus !== undefined) outConfig.automationSilent = aus;
-  if (mn !== undefined) outConfig.menu = mn;
   if (wie !== undefined) outConfig.whisperImageEnabled = wie;
   if (cie !== undefined) outConfig.chatImageEnabled = cie;
   if (cae !== undefined) outConfig.chatAnimationEnabled = cae;
@@ -217,12 +201,8 @@ export function saveUserConfig(
   // 白名单字段只在「请求体传了」时才算白名单（已由上方写入）；未传时走这里透传磁盘旧值——
   // 否则整包调用的调用方漏传一个字段，就会把用户既有设置悄悄抹成默认。
   const bodyOwned = new Set(['pets']);
-  if (ne !== undefined) bodyOwned.add('notificationsEnabled');
-  if (nwf !== undefined) bodyOwned.add('notifyWhenFocused');
   if (cse !== undefined) bodyOwned.add('clickSoundEnabled');
   if (nte !== undefined) bodyOwned.add('nameTooltipEnabled');
-  if (aus !== undefined) bodyOwned.add('automationSilent');
-  if (mn !== undefined) bodyOwned.add('menu');
   if (wie !== undefined) bodyOwned.add('whisperImageEnabled');
   if (cie !== undefined) bodyOwned.add('chatImageEnabled');
   if (cae !== undefined) bodyOwned.add('chatAnimationEnabled');

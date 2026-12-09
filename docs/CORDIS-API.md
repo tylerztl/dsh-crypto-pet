@@ -21,17 +21,15 @@ dsh-crypto-pet 提供两个 Cordis 服务：页面内的 `cryptoPetApi`（浏览
 
 ## 二、宿主半侧（宿主插件进程内）
 
-| 成员                    | 功能                                       |
-| ----------------------- | ------------------------------------------ |
-| `balance.register(def)` | 注册一个余额服务商                         |
-| `balance.list()`        | 列出全部余额服务商                         |
-| `voice.register(def)`   | 注册一个语音合成实现                       |
-| `voice.list()`          | 列出全部合成实现与音色                     |
-| `speech.register(def)`  | 注册一个语音识别实现                       |
-| `speech.list()`         | 列出全部识别实现                           |
-| `memory.register(def)`  | 注册一个长期记忆实现                       |
-| `memory.list()`         | 列出全部记忆实现                           |
-| `memory.resolve(id)`    | 按 id 取已注册的实现实例（未注册回落内置） |
+| 成员                   | 功能                                       |
+| ---------------------- | ------------------------------------------ |
+| `voice.register(def)`  | 注册一个语音合成实现                       |
+| `voice.list()`         | 列出全部合成实现与音色                     |
+| `speech.register(def)` | 注册一个语音识别实现                       |
+| `speech.list()`        | 列出全部识别实现                           |
+| `memory.register(def)` | 注册一个长期记忆实现                       |
+| `memory.list()`        | 列出全部记忆实现                           |
+| `memory.resolve(id)`   | 按 id 取已注册的实现实例（未注册回落内置） |
 
 ---
 

@@ -223,11 +223,8 @@ describe('buildSaveBody —— 请求体字段', () => {
   test('键名与宿主校验的字段一一对应，一个不多一个不少', () => {
     const fields = {
       pets: [],
-      notificationsEnabled: true,
       clickSoundEnabled: false,
       nameTooltipEnabled: false,
-      automationSilent: false,
-      menu: [],
       whisperImageEnabled: false,
       chatImageEnabled: false,
       chatAnimationEnabled: false,
@@ -245,7 +242,6 @@ describe('buildSaveBody —— 请求体字段', () => {
     } as unknown as SaveFields;
     assert.deepEqual(Object.keys(buildSaveBody(fields)).sort(), [
       'animationWeights',
-      'automationSilent',
       'chatAnimationEnabled',
       'chatImageEnabled',
       'chatImageLimit',
@@ -255,10 +251,7 @@ describe('buildSaveBody —— 请求体字段', () => {
       'confineToScreen',
       'font',
       'memory',
-      'menu',
       'nameTooltipEnabled',
-      'notificationsEnabled',
-      'notifyWhenFocused',
       'pets',
       'physics',
       'speechProvider',
@@ -275,7 +268,6 @@ describe('buildSaveBody —— 请求体字段', () => {
   test('值原样带出，不做二次包装', () => {
     const fields = {
       pets: [{ id: 'pet-1' }],
-      notificationsEnabled: false,
       clickSoundEnabled: true,
       whisperImageEnabled: true,
       chatImageEnabled: true,
@@ -292,6 +284,6 @@ describe('buildSaveBody —— 请求体字段', () => {
     const body = buildSaveBody(fields);
     assert.equal(body.chatMemoryRounds, 0);
     assert.deepEqual(body.physics, { gravity: 3 });
-    assert.equal(body.notificationsEnabled, false);
+    assert.equal(body.clickSoundEnabled, true);
   });
 });

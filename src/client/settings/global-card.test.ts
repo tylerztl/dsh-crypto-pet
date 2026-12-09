@@ -27,11 +27,8 @@ function flatten(node: unknown): Node[] {
 }
 
 const allOff: GlobalFlags = {
-  notificationsEnabled: false,
-  notifyWhenFocused: false,
   clickSoundEnabled: false,
   nameTooltipEnabled: false,
-  automationSilent: false,
   confineToScreen: false,
   trayEnabled: false,
 };
@@ -43,14 +40,14 @@ describe('GlobalCard —— 全局开关卡', () => {
   test('全部开关都在，勾选态来自 values', () => {
     const tree = GlobalCard({
       busy: false,
-      values: { ...allOff, notificationsEnabled: true, trayEnabled: true },
+      values: { ...allOff, trayEnabled: true },
       onChange: () => {},
     } as never);
     const found = boxes(tree);
-    assert.equal(found.length, 7);
+    assert.equal(found.length, 4);
     assert.deepEqual(
       found.map((box) => box.props.checked),
-      [true, false, false, false, false, false, true],
+      [false, false, false, true],
     );
   });
 
@@ -66,15 +63,7 @@ describe('GlobalCard —— 全局开关卡', () => {
     }
     assert.deepEqual(
       seen.map(([key]) => key),
-      [
-        'notificationsEnabled',
-        'notifyWhenFocused',
-        'clickSoundEnabled',
-        'nameTooltipEnabled',
-        'automationSilent',
-        'confineToScreen',
-        'trayEnabled',
-      ],
+      ['clickSoundEnabled', 'nameTooltipEnabled', 'confineToScreen', 'trayEnabled'],
     );
     assert.ok(
       seen.every(([, value]) => value === true),

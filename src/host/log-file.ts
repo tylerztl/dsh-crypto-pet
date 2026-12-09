@@ -40,7 +40,7 @@ export interface FileLogger extends Required<LoggerLike> {
   dispose(): void;
 }
 
-/** 判断一个对象是否已是本模块创建的文件 logger（standalone/app 会把它挂在 ctx.logger 上）。 */
+/** 判断一个对象是否已是本模块创建的文件 logger（宿主/应用会把它挂在 ctx.logger 上）。 */
 export function isFileLogger(value: unknown): value is FileLogger {
   if (!value || typeof value !== 'object') return false;
   const candidate = value as { isFileLogger?: unknown; flush?: unknown; file?: unknown };
@@ -271,7 +271,7 @@ export function createPlainFileLogger(file: string, base?: LoggerLike): FileLogg
  */
 let defaultLogger: LoggerLike | null = null;
 
-/** 由宿主（apply / standalone / app）在拿到统一 logger 后调用；传 null 复位（测试用）。 */
+/** 由宿主（apply / 应用外壳）在拿到统一 logger 后调用；传 null 复位（测试用）。 */
 export function setDefaultLogger(logger: LoggerLike | null): void {
   defaultLogger = logger;
 }

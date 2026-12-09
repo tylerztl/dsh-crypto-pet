@@ -43,7 +43,6 @@ function withPaths(seed: (paths: ConfigPaths) => void): void {
   const paths: ConfigPaths = {
     defaultFile: join(dir, 'default.jsonc'),
     userFile: join(dir, 'main-config.jsonc'),
-    petDir: join(dir, 'pet'), // 不存在 = 无文件宠物
   };
   try {
     seed(paths);

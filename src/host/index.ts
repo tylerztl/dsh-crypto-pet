@@ -12,13 +12,11 @@ import { registerLifecycle } from './plugin/lifecycle.ts';
 import { registerChatCommand } from './plugin/command-chat.ts';
 import { registerPetCommand } from './plugin/command-pet.ts';
 import { registerLoops } from './plugin/loops.ts';
-import { registerSessionWatch } from './plugin/session-watch.ts';
 import { createDesktopHelper } from './plugin/desktop-helper.ts';
 import { createPetCatalog } from './plugin/pet-catalog.ts';
 import { createChatMemory } from './plugin/chat-memory.ts';
 import { generateChat } from './chat.ts';
 import { ensurePowerContextMemory } from './memory/powercontext.ts';
-import { createSessionNotify } from './plugin/session-notify.ts';
 import { createPetLookup } from './plugin/pet-lookup.ts';
 import { createDownloadReport } from './plugin/download-report.ts';
 import { ensureDeepseekAsrProvider } from './voice/builtin-deepseek-asr.ts';
@@ -44,13 +42,11 @@ const REWRITE_QUERY_SYSTEM =
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- DSH 注入的 ctx（webServer/locale 等 service 无静态类型）
 export function apply(ctx: any): void {
   const setup = createHostSetup(ctx);
-  const { userRoot, log, configPaths, thumbUserRoot, memeDirsFor, standaloneAiPolicy, state, playback } = setup;
+  const { userRoot, log, configPaths, thumbUserRoot, memeDirsFor, state, playback } = setup;
   const downloadReport = createDownloadReport({ log });
   const { reportDownload, stopDownloadSlotTimer } = downloadReport;
   const petLookup = createPetLookup({ state, configPaths });
   const { lock, sleep, sleepRefusalText } = petLookup;
-  const sessionNotify = createSessionNotify({ ctx, state });
-  const { pushNotifyFrame, lastReplyText, notifyActivityTimers, scheduleCompletionNotify } = sessionNotify;
   const chatMemory = createChatMemory({ ctx, configPaths, log, memeDirsFor, playback, state, userRoot });
   const { lastWhisperAt, publishWhisper, publishSleepTalk, chatWithPet, getActivePetId, setActivePetId } = chatMemory;
 
@@ -123,7 +119,6 @@ export function apply(ctx: any): void {
     ...chatMemory,
     ...petCatalog,
     ...desktopHelper,
-    ...sessionNotify,
     ctx,
     alerts,
     // 语音合成：缓存落 userRoot，失败只留日志，不打断宿主。
@@ -149,15 +144,6 @@ export function apply(ctx: any): void {
   const httpRoute = createHttpRoute(deps);
   registerHttpRoute(ctx, httpRoute.handlePetRoute);
 
-  registerSessionWatch({
-    ctx,
-    isAutomationSilent: () => readAllConfig(configPaths).main?.automationSilent === true,
-    lastReplyText,
-    notifyActivityTimers,
-    pushNotifyFrame,
-    scheduleCompletionNotify,
-  });
-
   registerLoops({
     ctx,
     configPaths,
@@ -168,7 +154,6 @@ export function apply(ctx: any): void {
     publishWhisper,
     publishSleepTalk,
     sleep,
-    standaloneAiPolicy,
     whisperPeriodSec,
   });
 

@@ -87,5 +87,4 @@ export interface ConfigPaths {
   /** 旧路径 ~/.dsh/dsh-crypto-pet/main-config.json：读取回落 + 启动时迁移（见 migrateUserConfig） */
   legacyUserFile?: string;
   /** ~/.dsh/dsh-crypto-pet/pet（文件宠物目录） */
-  petDir: string;
 }

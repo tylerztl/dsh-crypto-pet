@@ -1,7 +1,7 @@
 {
   "name": "dsh-crypto-pet",
   "version": "0.1.0",
-  "description": "基于 dsh-pet 二次开发的 DeepSeek Harness 桌宠插件：一百余个透明动画，可多开、能上桌面，可独立安装与发布。",
+  "description": "基于 dsh-pet 二次开发的 DeepSeek Harness 加密告警桌宠插件：单宠物、桌面/网页双形态，接收加密行情与新闻告警。",
   "icon": "assets/logo.png",
   "keywords": [
     "dsh",
@@ -34,7 +34,6 @@
     "dsh.compatibility.dshReleases —— 已实测兼容的 DSH 版本；只保最新三版，新增一版就删最旧一版。",
     "files —— npm publish 只发这些目录/文件；实际清单由 scripts/prepare.js 收敛，两处必须一致。",
     "scripts.build —— 构建完整产物 + files 收敛（node scripts/prepare.js）；克隆后手动跑一次。",
-    "bin.dsh-crypto-pet-standalone —— 独立模式 CLI（lib/standalone.js）：不打开 DSH 直接跑桌宠。",
     "peerDependencies —— 运行时由宿主（DSH）提供的模块，本包不打包它们。",
     "==============================================="
   ],
@@ -65,7 +64,6 @@
     "assets/sound",
     "assets/config.jsonc",
     "assets/logo.png",
-    "assets/main-character.png",
     "scripts/ensure-electron.mjs",
     "cordis.patch.yml",
     "locale",

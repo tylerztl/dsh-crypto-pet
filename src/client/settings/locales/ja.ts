@@ -5,7 +5,11 @@ import type { Key } from './zh.ts';
 
 export const ja: Record<Key, string> = {
   nav: 'デスクトップペット設定',
-  intro: '複数のペットを管理できます。ペットごとにサイズと位置を個別に設定できます（保存するとすぐに反映されます）。',
+  groupBasic: '表示',
+  groupPreference: '好み',
+  groupAppearance: '音声',
+  groupAi: 'モデル',
+  groupPhysics: 'モーション',
   // 卡片标题与卡片级说明；说明统一进问号气泡。
   petCardTitle: 'ペットの設定',
   avatarLabel: 'アバター',
@@ -26,36 +30,14 @@ export const ja: Record<Key, string> = {
   // 「/」命令菜单的行标题（图标由 app.ts 经 command-faces.ts 补上）。
   'cmd.chat': 'チャット',
   'cmd.pet': 'ペット',
-  'cmd.balance': '残高',
   'shortcut.open': 'ペット会話を開く',
   'shortcut.chat': '会話ウィンドウを開く',
   'shortcut.hear': '音声入力',
   'shortcut.capture': 'スクリーンショットを会話へ',
-  shortcutCardTitle: 'ショートカット',
-  shortcutCardHint: '開くと 2 グループに分かれます：ペットのショートカットとグローバルショートカット。',
-  shortcutRowChat: '会話を開く',
-  shortcutRowHold: '押して話す',
-  shortcutRowHear: '音声入力',
-  shortcutRowCapture: 'スクリーンショット',
-  shortcutRowPaste: '画像を貼り付け',
-  shortcutRowTodo: 'ToDo',
-  shortcutRowSleep: '寝る / 起きる',
-  shortcutRowDisplay: '表示位置',
-  shortcutRowSidebar: 'サイドバーの会話を開く',
-  shortcutGroupPet: 'ペットのショートカット',
-  shortcutGroupPetHint:
-    'Web はポインタをペットに合わせるだけ。デスクトップペットのウィンドウは、先にペットをクリックしてキーボードフォーカスを移してください。',
-  shortcutGroupGlobal: 'グローバルショートカット',
-  shortcutGroupGlobalHint:
-    'Web とデスクトップ版のウィンドウでは DSH が振り分けます。設定 → 一般 → ショートカットで変更できます。',
-  petsLabel: 'ペット一覧',
   add: 'ペットを追加',
-  remove: '削除',
-  confirmRemove: 'ペット「{id}」を削除しますか？',
   confirmTitle: '操作の確認',
   cancel: 'キャンセル',
   ok: '了解',
-  atLeastOne: 'ペットは少なくとも1匹必要です。',
   emptyPets: 'ペットがありません。「ペットを追加」をクリックして作成してください。',
   sizeLabel: 'サイズ（幅 px）',
   sizeHint: '高さは自動 = 幅 × 9/16。',
@@ -90,7 +72,10 @@ export const ja: Record<Key, string> = {
   marginY: '垂直オフセット',
   save: '保存',
   saveHotkey: 'Ctrl+S / Cmd+S',
-  sync: '同期',
+  reload: '設定を再読み込み',
+  reloaded: '設定を再読み込みしました。',
+  reloadError: '設定の再読み込みに失敗しました。',
+  sync: 'デフォルト設定',
   confirmSync:
     '同期しますか？プロジェクト内蔵のデフォルト設定（全フィールド + コメント）でユーザー設定を上書きするため、現在のカスタマイズ内容は失われます。',
   corruptTitle: 'ユーザー設定が破損しているため保存されませんでした',
@@ -118,26 +103,9 @@ export const ja: Record<Key, string> = {
   retry: '再試行',
   invalid: '入力を確認してください：サイズは正の数、余白は任意の数値です。',
   busy: '保存中…',
-  extraPetsHint:
-    'ほかに {n} 種類が pet/ ディレクトリのファイル（<名>-config.json + <名>-animation/）から読み込まれます。上の「種類」バーで切り替えて変更できます。保存は各キャラクターパックの設定に書き戻され、main-config.jsonc には混ざりません。',
-  kindLabel: '種類',
-  kindMain: '内蔵',
-  lastOfKind:
-    '「{entry}」はこの1匹だけです。削除するとこの種類自体がなくなります。完全に削除するには、そのキャラクターパックのファイルを直接削除してください。',
-  savePartial:
-    'メインペットは保存されましたが、{names} を書き戻せませんでした：そのキャラクターパックの設定が正しいか、ディレクトリが書き込み可能かを確認してください。',
-  notifyToggle: 'システム通知',
-  notifyToggleHint:
-    '会話の完了 / 生成失敗 / 権限リクエスト / ユーザーへの確認を、OS レベルの通知（デスクトップ右下）で表示します。既定ではウィンドウが非アクティブのときだけ表示します。',
-  notifyWhenFocusedToggle: 'フォーカス中も通知',
-  notifyWhenFocusedToggleHint:
-    'このページが見えていてウィンドウがアクティブでも、通知と作業状態の読み上げを行います。既定はオフ——ウィンドウを見ている間も完了や失敗を見落としたくないときにオンにしてください。',
   nameTooltipToggle: 'ホバーで名前を表示',
   nameTooltipToggleHint:
     'マウスを乗せたときに名前を表示します（ブラウザ標準のヒントの代わり）。オフにするとペット本体だけになり、当たり判定・ドラッグ・右クリックメニューは変わりません。aria-label などのアクセシブル名は残ります。ブラウザとデスクトップの両方に効きます。',
-  automationSilentToggle: '自動タスクを無音化',
-  automationSilentToggleHint:
-    'スケジュールタスクが開始したターンは完全に無音になります（作業状態・読み上げ・通知なし）。自分で送ったメッセージには影響しません。既定はオフ。',
   clickSoundToggle: 'クリック音',
   clickSoundToggleHint:
     'ペットをクリックすると内蔵の効果音（assets/sound/click-duck.wav、音量 0.5）が一度鳴ります。100ms 以内の連続クリックは1回だけ鳴り、複数起動しても重なりません。オフにすると完全に無音になります。「保存」と一緒にユーザー設定へ書き込まれます。',
@@ -186,15 +154,6 @@ export const ja: Record<Key, string> = {
   voiceVolumeLabel: '音量',
   voiceVolumeHint:
     '読み上げの音量（0〜1 の小数）。1 が最大音量（100%）、0 は消音です。変わるのは再生の大きさだけで、音声の再合成は行いません。4種類の音声はこの1つの音量を共有します。',
-  menuTitle: '右クリックメニュー',
-  menuHint:
-    '最上位のみ対象です。クリックで非表示、もう一度で末尾に追加。⠿ をドラッグで並べ替え。アクションの分類や個々の画像は変わりません。',
-  menuSummary: '{n} 件表示',
-  menuShown: '表示中',
-  menuHidden: '非表示',
-  menuReset: '既定に戻す',
-  menuDesktop: 'デスクトップ',
-  menuGrip: 'ドラッグで並べ替え',
   cardReset: '既定に戻す',
   confirmReset:
     '既定に戻しますか？このカードの項目は内蔵の既定値に戻り、すぐに保存されます。このカードでの変更は失われます。',
@@ -283,15 +242,6 @@ export const ja: Record<Key, string> = {
   chatImageLimitHint:
     'チャット時にモデルへ送るミーム画像一覧の最大枚数（「先頭 N 枚」= 設定の先頭に書いた N 件。優先して送りたい画像は順番を前にしてください）。一覧全体はメッセージごとに添付され、トークンは枚数に比例して増えるため、多いとそのままコストになります。先頭 N 枚に制限すると、モデルはその中からだけ選びます。0 = 制限なし（すべて送信）。内蔵デフォルトは 10。グローバルデフォルトで、すべてのペットに共通です（pet pack は自身の種類ファイルで上書きできます）。影響するのはチャットの画像選択だけです：ひとりごとは選んだ1枚だけを含めます。',
   invalidChatImageLimit: 'チャット画像の上限枚数を確認してください：0 以上の数値である必要があります（0 = 制限なし）。',
-  notifyTest: 'テスト通知',
-  notifyTestOk: 'テスト通知を送信しました。デスクトップの右下を確認してください。',
-  notifyDenyUnsupported:
-    'この環境ではシステム通知がサポートされていません（ブラウザに Notification API がありません）。',
-  notifyDenyBlocked: '通知権限がブラウザによって「ブロック」に設定されています。',
-  notifyDenyRejected: '権限確認のダイアログで「ブロック」を選択しました。',
-  notifyDenyError: '権限の要求中にエラーが発生しました',
-  notifyGuide:
-    'ガイド：アドレスバー左側の 🔒/ⓘ →「サイトの設定」→「通知」→「許可」に変更し、ページを更新してから再試行してください。',
   storageTitle: 'アンインストールとストレージ',
   storageHint:
     'プラグインがこの PC 上に作成されるすべての場所です。キャッシュを削除しても使用に影響はありません（自動的に再ダウンロード / 再構築されます）。「プラグインのユーザーデータ」を削除すると、設定と会話メモリが失われます。',

@@ -105,7 +105,7 @@ export function hasGraphicalDisplay(): boolean {
   return Boolean(process.env.DISPLAY || process.env.WAYLAND_DISPLAY);
 }
 
-/** $DSH_HOME（默认 ~/.dsh）；测试与独立模式共用这一处推导。 */
+/** $DSH_HOME（默认 ~/.dsh）；测试与应用外壳共用这一处推导。 */
 export function dshHomeDir(): string {
   const userProfile = process.env.USERPROFILE || process.env.HOME || '';
   return process.env.DSH_HOME || join(userProfile, '.dsh');

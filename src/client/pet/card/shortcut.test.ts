@@ -11,13 +11,12 @@ import { afterEach, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { petBridge } from '../../settings/bridge.ts';
-import { keycapOf, type ShortcutHost } from '../../app-shortcut.ts';
+import type { ShortcutHost } from '../../app-shortcut.ts';
 import { registerPetChatHandle } from './registry.ts';
 import {
   PET_CAPTURE_COMMAND_ID,
   PET_FLOAT_COMMAND_ID,
   PET_HEAR_COMMAND_ID,
-  petShortcutKeycap,
   registerPetCardShortcuts,
 } from './shortcut.ts';
 
@@ -81,9 +80,6 @@ afterEach(() => {
   while (disposers.length > 0) disposers.pop()?.();
   petBridge.template = undefined;
 });
-
-/** 默认组合，与源码里的绑定同源；测试只用于断言兜底文案。 */
-const FLOAT_DEFAULT_KEYCAP = keycapOf({ code: 'KeyL', modifiers: ['primary', 'shift'] });
 
 describe('registerPetCardShortcuts —— 浮动对话的三条命令', () => {
   test('注册三条命令，键位分别是 Ctrl+Shift+L / M / S', () => {
@@ -171,21 +167,5 @@ describe('registerPetCardShortcuts —— 浮动对话的三条命令', () => {
     assert.doesNotThrow(() => commands.get(PET_FLOAT_COMMAND_ID)?.resolve().run?.());
     assert.doesNotThrow(() => commands.get(PET_HEAR_COMMAND_ID)?.resolve().run?.());
     assert.doesNotThrow(() => commands.get(PET_CAPTURE_COMMAND_ID)?.resolve().run?.());
-  });
-});
-
-describe('petShortcutKeycap —— 设置页显示的键帽', () => {
-  test('用户改绑后显示改绑后的键，不再念默认值', () => {
-    const { host } = makeHost([{ id: PET_FLOAT_COMMAND_ID, keys: ['Ctrl', '+', 'Alt', '+', 'K'] }]);
-    assert.equal(petShortcutKeycap(host, 'chat'), 'Ctrl+Alt+K');
-  });
-
-  test('目录里没有这一条 → 退回默认组合', () => {
-    const { host } = makeHost();
-    assert.equal(petShortcutKeycap(host, 'chat'), FLOAT_DEFAULT_KEYCAP);
-  });
-
-  test('宿主没有快捷键服务 → 退回默认组合，不抛', () => {
-    assert.equal(petShortcutKeycap({ get: () => undefined }, 'chat'), FLOAT_DEFAULT_KEYCAP);
   });
 });

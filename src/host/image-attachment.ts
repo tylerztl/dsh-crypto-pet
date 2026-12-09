@@ -22,7 +22,7 @@ export interface PetImageLocator {
   readonly attachmentId: string;
 }
 
-/** 附件服务的最小形状：DSH 宿主提供，独立模式缺失。 */
+/** 附件服务的最小形状：DSH 宿主提供，缺失时降级。 */
 export interface PetImageSink {
   /** 部署级单图字节上限；缺失视为不设限（服务内部仍会权威校验）。 */
   readonly imageLimits?: { readonly maxImageBytes?: number };

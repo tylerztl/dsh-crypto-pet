@@ -75,7 +75,6 @@ dsh plugin --profile web add file:$PWD
 | --------------------------- | ----------------------------------------- |
 | 用户主配置（JSONC，可编辑） | `~/.dsh/dsh-crypto-pet/main-config.jsonc` |
 | 日志                        | `~/.dsh/dsh-crypto-pet/logs.txt`          |
-| 文件宠物（pet pack）        | `~/.dsh/dsh-crypto-pet/pet/`              |
 | Electron 运行时             | `~/.dsh/electron/`                        |
 
 环境变量统一使用 `DSH_CRYPTO_PET_` 前缀（如 `DSH_CRYPTO_PET_CONFIG_URL`、`DSH_CRYPTO_PET_ELECTRON_PATH`）；未设置时按内置默认值探测。

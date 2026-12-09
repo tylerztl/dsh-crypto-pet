@@ -151,12 +151,6 @@ try {
   console.log(`[prepack-check] note: 跳过 memes 键对齐核对（config.jsonc 解析失败：${e.message}）`);
 }
 
-// 角色参考图：/character 的包内兜底只读这张图，漏发则第三方拿不到任何官方参考图。
-// 与 memes 同一类问题——prepare.js 的白名单才是真源，这里显式断言防止再次静默漏发。
-const characterFile = 'assets/main-character.png';
-if (Array.isArray(pkg.files) && pkg.files.includes(characterFile)) ok(`files includes ${characterFile}`);
-else fail(`package.json files must include ${characterFile} (character reference would not ship)`);
-
 // 插件管理页的标题/描述来自 locale/*.json；prepare.js 的白名单才是真源，漏发会退回 package.json 字段。
 const localeFiles = ['locale/en.json', 'locale/zh.json'];
 if (Array.isArray(pkg.files) && pkg.files.includes('locale')) ok('files includes locale');

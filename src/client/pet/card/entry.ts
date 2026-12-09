@@ -5,30 +5,16 @@
  * @module dsh-crypto-pet/src/client/pet/card/entry
  */
 import {
-  CHAT_HOTKEY_HINT,
   createHearHold,
-  isCaptureHotkey,
   mountChatDialog,
   type ChatDialogMount,
   type EncodedImage,
 } from '../../../shared/chat/index.ts';
 import { captureDisplayFrame } from '../../../shared/chat/capture.ts';
-import { displayOfHotkey } from '../../../shared/display-hotkey.ts';
-import { SLEEP_HOTKEY_HINT, isSleepHotkey } from '../../../shared/sleep-hotkey.ts';
 import type { PetDisplay } from '../../../shared/types.ts';
 import { bindOpenChat } from './open-chat.ts';
 import { registerPetChatHandle } from './registry.ts';
-import {
-  applyMenuConfig,
-  buildMemeBranch,
-  buildMenuTree,
-  buildMoreBranch,
-  displayMenuBranch,
-  MENU_LABELS,
-  memeThumbUrl,
-  mountContextMenu,
-  type MenuNode,
-} from '../../../shared/menu.ts';
+import { buildMoreBranch, MENU_LABELS, mountContextMenu, type MenuNode } from '../../../shared/menu.ts';
 import { ROUTE_PATH } from '../../../shared/constants.ts';
 import { TOOLTIP_GAP_RATIO, tooltipPlacement } from '../../../shared/tooltip.ts';
 import type { MenuMoreItem } from '../../../shared/menu.ts';
@@ -267,9 +253,8 @@ export function createCardEntry(rt: CardEntryRuntime) {
         }),
       [cfgRef],
     );
-    // 悬停键共用一次挂载：L 开对话、按住 M 说话、S 截图、Z 切换睡/醒、D 开关待办、1-4 切显示位置。
-    // 全部只在鼠标停在这只宠物上时生效；按住说话另有一条——焦点在宠物自己的弹窗里也算，
-    // 但在弹窗输入框里打字时不算（否则拼音里的 m 会被当成开录，见 createHearHold）。
+    // 聊天弹窗内保留按住说话；桌宠悬停键（L / S / Z / 1-4 等）已移除。
+    // 焦点必须在弹窗输入区里才算，避免在页面其它地方打字时误触发（拼音里的 m 同理）。
     useEffect(() => {
       // 挂载时注册一次监听，但始终调用最新的闭包（它们读 ref，不能捕获旧值）。
       const offChat = bindOpenChat({
@@ -280,7 +265,6 @@ export function createCardEntry(rt: CardEntryRuntime) {
       // 按住 M：按下开录、松手收尾。状态机自己管自动重复与松开，这里只管把事件送进去。
       const hearHold = createHearHold({
         isArmed: () => {
-          if (hoverRef.current) return true;
           const chat = chatRef.current;
           const active = document.activeElement;
           return !!chat && !!active && chat.el.contains(active);
@@ -291,24 +275,6 @@ export function createCardEntry(rt: CardEntryRuntime) {
       const onKeyDown = (e: KeyboardEvent): void => {
         if (hearHold.onKeyDown(e)) {
           e.preventDefault();
-          return;
-        }
-        if (!hoverRef.current) return;
-        const display = displayOfHotkey(e);
-        if (display !== undefined) {
-          e.preventDefault();
-          switchDisplayRef.current(display);
-          return;
-        }
-        if (isCaptureHotkey(e)) {
-          e.preventDefault();
-          screenshotRef.current();
-          return;
-        }
-        if (isSleepHotkey(e)) {
-          e.preventDefault();
-          toggleSleepRef.current();
-          return;
         }
       };
       const onKeyUp = (e: KeyboardEvent): void => hearHold.onKeyUp(e);
@@ -326,40 +292,15 @@ export function createCardEntry(rt: CardEntryRuntime) {
 
     /** 打开右键菜单。 */
     const handleContextMenu = (e: ReactNS.MouseEvent<HTMLDivElement>): void => {
-      // 工具项与动作树。
-      // 第三方菜单项统一收在「更多」下：label 唯一的平铺，重名的按 owner 分子菜单（见 buildMoreBranch）。
+      // 右键菜单只留两项：打开网站（桌面端）与回到初始位置；其余功能都搬到「加密宠物」页。
       const more = buildMoreBranch(menuItemsRef.current);
-      // 「配图」：按配置里的清单分成「纳入对话的配图 / 其他」，点一张就用它说一句。
-      // 没有可用图时返回 null，整项不出现（不占一个点开是空的菜单）。
-      // 缩略图靠 /pic/memes/<素材根>/<名称>.png：素材根就是拍平时写入的条目 key。
-      const pic = cfgRef.current;
-      const memes = buildMemeBranch(pic, (name) => memeThumbUrl(ROUTE_PATH, pic.assetRoot, name));
-      // 睡觉/起来是同一个入口的两种文案：睡着时点它等于叫醒（与「点击宠物」同义）。
-      // 该条目没配 animations.sleep 就整项不出现——与配置注释「不写 = 没有睡觉功能」一致。
-      const asleep = live.current.flow?.sleeping() ?? false;
-      const canSleep = (cfgRef.current.animations.sleep ?? []).length > 0;
-      const sleepItem: MenuNode = asleep
-        ? { label: '起来', action: 'wake', hint: SLEEP_HOTKEY_HINT }
-        : { label: '睡觉', action: 'sleep', hint: SLEEP_HOTKEY_HINT };
-      // 顺序与桌面端同一排法：待办 / 碎碎念 / 对话 / 配图 / 睡觉 → 动作树 → 显示位置 / 回到初始位置。
-      // 桌面专属的两项（打开软件、重载配置）在网页端没有对应动作，不出现。
-      const tools: MenuNode[] = [
-        { label: MENU_LABELS.whisper, action: 'whisper' },
-        { label: MENU_LABELS.chat, action: 'chat', hint: CHAT_HOTKEY_HINT },
-        { label: MENU_LABELS.alerts, action: 'alerts' },
-        ...(memes ? [memes] : []),
-        ...(canSleep ? [sleepItem] : []),
-      ];
+      const tools: MenuNode[] = [{ label: MENU_LABELS['open-site'], action: 'open-site' }];
       const tail: MenuNode[] = [
-        // 显示位置子菜单与桌面端同一份；改成不含 web 的值后本宠物会从页面消失。
-        displayMenuBranch(),
+        // 网页端没有「打开网站」动作，只保留回位；桌面端在 Helper 菜单里还有打开网站。
         { label: MENU_LABELS.home, action: 'home' },
       ];
       // 条目级 menu 决定一级显示哪些项、什么顺序；没配（或空数组）时原样返回，默认菜单不变。
-      const tree = applyMenuConfig(
-        [...tools, ...buildMenuTree(cfgRef.current.animations), ...tail, ...(more ? [more] : [])],
-        cfgRef.current.menu,
-      );
+      const tree = [...tools, ...tail, ...(more ? [more] : [])];
       if (!tree.length) return;
       e.preventDefault();
       e.stopPropagation(); // 不触碰 DSH 页面的菜单与右键处理。

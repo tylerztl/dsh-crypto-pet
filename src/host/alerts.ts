@@ -12,6 +12,10 @@ import { dirname } from 'node:path';
 export const ALERT_LEVELS = ['info', 'warn', 'critical'] as const;
 export type AlertLevel = (typeof ALERT_LEVELS)[number];
 
+/** 告警分类：侧栏通知页的 Tab 与图标按它分组。 */
+export const ALERT_CATEGORIES = ['system', 'market', 'product'] as const;
+export type AlertCategory = (typeof ALERT_CATEGORIES)[number];
+
 /** 一条告警。 */
 export interface Alert {
   /** 稳定 id（写入时生成），已读 / 删除按它定位。 */
@@ -19,6 +23,8 @@ export interface Alert {
   /** 投递方标识，用于静音与图标（如 dsh-crypto-market）。 */
   source: string;
   level: AlertLevel;
+  /** 分类；缺省 system（旧告警默认归到这里）。 */
+  category: AlertCategory;
   title: string;
   body?: string;
   /** 点击跳转的侧栏页 id（如 dsh-crypto-market）。 */
@@ -41,6 +47,8 @@ export interface AlertSnapshot {
 export interface AlertInput {
   source: string;
   level: AlertLevel;
+  /** 分类；缺省 system（旧告警默认归到这里）。 */
+  category: AlertCategory;
   title: string;
   body?: string;
   page?: string;
@@ -69,17 +77,24 @@ function load(file: string, log?: AlertStoreOptions['log']): Alert[] {
   try {
     const raw = JSON.parse(readFileSync(file, 'utf8')) as unknown;
     if (!Array.isArray(raw)) return [];
-    return raw.filter((item): item is Alert => {
-      const a = item as Partial<Alert> | null;
-      return (
-        !!a &&
-        typeof a.id === 'string' &&
-        typeof a.source === 'string' &&
-        typeof a.title === 'string' &&
-        typeof a.ts === 'number' &&
-        (ALERT_LEVELS as readonly string[]).includes(String(a.level))
-      );
-    });
+    return raw
+      .filter((item): item is Alert => {
+        const a = item as Partial<Alert> | null;
+        return (
+          !!a &&
+          typeof a.id === 'string' &&
+          typeof a.source === 'string' &&
+          typeof a.title === 'string' &&
+          typeof a.ts === 'number' &&
+          (ALERT_LEVELS as readonly string[]).includes(String(a.level))
+        );
+      })
+      .map((a) => ({
+        ...a,
+        category: (ALERT_CATEGORIES as readonly string[]).includes(String(a.category))
+          ? a.category
+          : ('system' as AlertCategory),
+      }));
   } catch {
     log?.('warn', '告警文件缺失或损坏，已按空列表启动：' + file);
     return [];
@@ -134,6 +149,7 @@ export class AlertStore {
         hit.title = input.title;
         if (input.body !== undefined) hit.body = input.body;
         if (input.level) hit.level = input.level;
+        if (input.category) hit.category = input.category;
         if (input.page !== undefined) hit.page = input.page;
         if (input.image !== undefined) hit.image = input.image;
         this.promote(hit);
@@ -145,6 +161,7 @@ export class AlertStore {
       id: 'a-' + now.toString(36) + '-' + Math.random().toString(36).slice(2, 8),
       source: input.source,
       level: input.level,
+      category: input.category ?? 'system',
       title: input.title,
       ...(input.body === undefined ? {} : { body: input.body }),
       ...(input.page === undefined ? {} : { page: input.page }),

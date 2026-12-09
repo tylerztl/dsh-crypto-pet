@@ -30,16 +30,10 @@ export interface ConfigMeta {
 /** 保存要提交的全部字段；键名即宿主 `PUT /config` 的字段名。 */
 export interface SaveFields {
   pets: readonly Pet[];
-  notificationsEnabled: boolean;
-  /** 前台聚焦时也提醒：默认 false，只在 main 顶层生效。 */
-  notifyWhenFocused: boolean;
   clickSoundEnabled: boolean;
   /** 悬浮显示名字：与 clickSoundEnabled 同为全局布尔，只读 main 条目。 */
   nameTooltipEnabled: boolean;
-  /** 自动化任务静默：与 nameTooltipEnabled 同为全局布尔，只读 main 条目。 */
-  automationSilent: boolean;
   /** 一级右键菜单的选显与顺序；空数组 = 默认（全显示、原顺序）。 */
-  menu: readonly string[];
   whisperImageEnabled: boolean;
   chatImageEnabled: boolean;
   /** 对话动作联动开关。 */
@@ -86,12 +80,8 @@ export type SaveOutcome =
 export function buildSaveBody(fields: SaveFields): Record<string, unknown> {
   return {
     pets: fields.pets,
-    notificationsEnabled: fields.notificationsEnabled,
-    notifyWhenFocused: fields.notifyWhenFocused,
     clickSoundEnabled: fields.clickSoundEnabled,
     nameTooltipEnabled: fields.nameTooltipEnabled,
-    automationSilent: fields.automationSilent,
-    menu: fields.menu,
     whisperImageEnabled: fields.whisperImageEnabled,
     chatImageEnabled: fields.chatImageEnabled,
     chatAnimationEnabled: fields.chatAnimationEnabled,
@@ -229,44 +219,5 @@ export async function syncConfig(): Promise<MergedConfig | null> {
     return (await response.json()) as MergedConfig;
   } catch {
     return null;
-  }
-}
-
-/** 写单个种类层的结果；没有「损坏需确认」分支——那条只属于用户主配置。 */
-export type PetLayerOutcome =
-  | { readonly kind: 'ok'; readonly merged: MergedConfig }
-  | { readonly kind: 'invalid'; readonly message: string }
-  | { readonly kind: 'error' };
-
-/**
- * 把某个种类的全部实例写回它自己的配置文件。
- *
- * @param entry - 条目名（= 素材根）。
- * @param pets - 该条目的全部实例；漏传一只等于删除它。
- * @returns 写后的成品聚合，或失败分类；`invalid` 带出宿主给的就地文案（如 id 冲突）。
- */
-export async function savePetLayer(entry: string, pets: readonly Pet[]): Promise<PetLayerOutcome> {
-  try {
-    const response = await fetch(ROUTE_PATH + '/pet-config', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ entry, pets }),
-    });
-    const payload = (await response.json().catch(() => null)) as {
-      ok?: unknown;
-      reason?: unknown;
-      message?: unknown;
-    } | null;
-    if (payload && payload.ok === false) {
-      // 参数类失败就地显示宿主文案（例如 id 与其它种类冲突），其余归为传输或写盘故障。
-      if (payload.reason === 'bad-request' || payload.reason === 'unknown-entry') {
-        return { kind: 'invalid', message: typeof payload.message === 'string' ? payload.message : '' };
-      }
-      return { kind: 'error' };
-    }
-    if (!response.ok) return { kind: 'error' };
-    return { kind: 'ok', merged: payload as MergedConfig };
-  } catch {
-    return { kind: 'error' };
   }
 }

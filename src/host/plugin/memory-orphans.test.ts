@@ -25,7 +25,6 @@ function tempConfig(): { configPaths: ConfigPaths; clean: () => void } {
   const configPaths: ConfigPaths = {
     defaultFile: fileURLToPath(new URL('../../../assets/config.jsonc', import.meta.url)),
     userFile: join(dir, 'main-config.jsonc'),
-    petDir: join(dir, 'pet'),
   };
   writeFileSync(configPaths.userFile, '{}');
   return { configPaths, clean: () => rmSync(dir, { recursive: true, force: true }) };

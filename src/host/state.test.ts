@@ -4,7 +4,7 @@
  * 为什么单独钉这个：前端只靠"counter 变了"决定要不要渲染。
  *   - counter 漏更新 → 写了数据前端也不刷新（静默失效，最难查）；
  *   - counter 用自增（0,1,2…）→ 宿主重启归零，而前端手里还存着旧值，对比永久失效
- *     （/notify 若用自增就会这样：重启后 seq 归零，`seq <= 旧值` 恒成立 → 通知再也不弹）；
+ *     （/focus-panel 若用自增就会这样：重启后 seq 归零，`seq <= 旧值` 恒成立 → 通知再也不弹）；
  *   - counter 用 Date.now() 但同一毫秒连写两次 → 第二次被当成"没变化"吞掉。
  * 本文件把这三条都钉死。
  *
@@ -16,16 +16,9 @@ import assert from 'node:assert/strict';
 import { MAX_STATE_WAIT_MS, parseStateWaitQuery, PollStateStore } from './state.ts';
 
 describe('PollStateStore —— 初始形态', () => {
-  test('六个全局叶子都是 {counter:0, data:null}（0 = 从未写过，前端首拉当基线）', () => {
+  test('四个全局叶子都是 {counter:0, data:null}（0 = 从未写过，前端首拉当基线）', () => {
     const s = new PollStateStore().read();
-    assert.deepEqual(Object.keys(s.sections).sort(), [
-      'alerts',
-      'config',
-      'focusPanel',
-      'focusSession',
-      'menu',
-      'notify',
-    ]);
+    assert.deepEqual(Object.keys(s.sections).sort(), ['alerts', 'config', 'focusPanel', 'menu']);
     for (const leaf of Object.values(s.sections)) assert.deepEqual(leaf, { counter: 0, data: null });
     assert.deepEqual(s.pets, {});
   });
@@ -53,9 +46,9 @@ describe('PollStateStore —— 配置变更信号（sections.config）', () => 
     const store = new PollStateStore();
     store.writeSection('config', { ok: true });
     const before = store.read().sections.config.counter;
-    store.writeSection('notify', {});
+    store.writeSection('focusPanel', { page: 'x' });
     assert.equal(store.read().sections.config.counter, before, '写别的叶子不该推进这一拍的 counter');
-    assert.ok(store.read().sections.notify.counter > 0, '被写的叶子自己的 counter 要变');
+    assert.ok(store.read().sections.focusPanel.counter > 0, '被写的叶子自己的 counter 要变');
     assert.equal(store.read().sections.menu.counter, 0, '没写过的叶子保持 0');
   });
 });
@@ -82,8 +75,8 @@ describe('PollStateStore —— 写入与读取', () => {
 
   test('data 允许 null（表示"还没有数据"，消费端跳过渲染）', () => {
     const store = new PollStateStore();
-    store.writeSection('notify', null);
-    assert.equal(store.read().sections.notify.data, null);
+    store.writeSection('focusPanel', null);
+    assert.equal(store.read().sections.focusPanel.data, null);
   });
 
   test('宠物条目的五个槽位一起建好（没写过的槽位是 {counter:0, data:null}）', () => {
@@ -131,8 +124,8 @@ describe('PollStateStore —— counter 必须严格递增（前端唯一的渲�
     const store = new PollStateStore();
     const seen = new Set<number>();
     for (let i = 0; i < 50; i++) {
-      store.writeSection('notify', { i });
-      seen.add(store.read().sections.notify.counter);
+      store.writeSection('focusPanel', { i });
+      seen.add(store.read().sections.focusPanel.counter);
     }
     assert.equal(seen.size, 50, '50 次连写必须拿到 50 个不同的 counter');
   });
@@ -317,7 +310,7 @@ describe('PollStateStore.wait —— 挂起等待（长轮询）', () => {
     const b = collector();
     store.wait({ since: 0, timeoutMs: 10_000, onWake: a.onWake });
     store.wait({ since: 0, timeoutMs: 10_000, onWake: b.onWake });
-    store.writeSection('notify', { x: 1 });
+    store.writeSection('focusPanel', { x: 1 });
     assert.deepEqual([a.seen.length, b.seen.length], [1, 1], '两个等待者都该醒');
     assert.equal(store.waiterCount(), 0, '不泄漏');
   });

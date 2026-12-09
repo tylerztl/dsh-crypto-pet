@@ -76,10 +76,6 @@ export interface Animations {
   /** 睡觉动作套（可选）：没写 = 该条目没有睡觉功能，右键菜单不出现「睡觉」。
    *  写了就「整套随机 → 段内随机」取，结构见 {@link SleepSet}。 */
   sleep?: SleepSet[];
-  /** 内置玩法「吃白饭」的动画（可选）：键名即玩法 id，值是**恰好 5 个**动画名，
-   *  按位置对应：跑向屏幕底部、追饭时的侧身跑、到位后等开饭、吃到碗饭、吃饭团。
-   *  不写 = 该条目没有这个玩法；槽位数与顺序是玩法契约（代码按索引取），名字只是素材文件名。 */
-  baifan?: string[];
 }
 
 /** 一只宠物（与 config.jsonc 的 pets[i] 同形，position 嵌套）。
@@ -113,10 +109,6 @@ export interface Pet {
   whisperPrompt?: string;
   animations?: Animations;
   animationWeights?: Weights;
-  /** 一级右键菜单的选显与顺序：列出即显示、数组顺序即显示顺序，未列出的不显示。
-   *  键取叶子的 `action`（如 chat / whisper）或一级分支的 id（anim / meme / display / more）。
-   *  缺省或空数组 = 保持默认（全部显示、原顺序）。只作用于一级，子菜单内部不受影响。 */
-  menu?: readonly string[];
   extra?: boolean;
   assetRoot?: string;
   /** 全局默认：事件刷新周期（秒，事件名 → 间隔；整段替换，缺的键由消费端各自兜底）。
@@ -217,11 +209,6 @@ export interface FontConfig {
 
 /** config.jsonc 全集——运行时直接使用。 */
 export interface ClientConfig {
-  /** 系统通知总开关：true = 对话完成 / 生成失败 / 输出截断 / 权限申请 / 用户选择时弹出通知；缺失即配置错误 */
-  notificationsEnabled: boolean;
-  /** 前台聚焦时也提醒：true = 页面可见且持有焦点时照常弹通知、照常播报工作状态语音；
-   *  false（默认）= 只在走开或被遮住时提醒。缺这个键按 false 处理，旧配置行为不变。 */
-  notifyWhenFocused: boolean;
   /** 点击音效开关：true = 点击宠物时播放内置 click-duck.wav（音量 0.5、100ms 内去重），false = 静音。
    *  内置默认 false（默认静音，不突袭既有用户）。只读 main 条目这一份，pet pack 不单独覆盖。 */
   clickSoundEnabled: boolean;
@@ -229,9 +216,6 @@ export interface ClientConfig {
    *  缺省 true（缺键按显示处理，旧配置行为不变）。只读 main 条目这一份，pet pack 不单独覆盖；
    *  浏览器端与桌面模式共用这一个值。 */
   nameTooltipEnabled: boolean;
-  /** 自动化任务静默：true = 定时任务投递开启的轮次不显示工作状态、不播报、不弹通知；
-   *  用户手动发的消息不受影响。缺省 false。只读 main 条目这一份。 */
-  automationSilent: boolean;
   /** 桌面模式系统托盘开关：true = 桌面端启动后在通知区域（macOS 为菜单栏）建托盘，列出配置里全部宠物
    *  （含 display 为 web/none 的），勾选即可切回桌面；false = 不建。
    *  缺失默认 true。关掉后「把不在桌面的宠物叫回桌面」在桌面侧没有入口，只能走设置页或网页端右键菜单。 */

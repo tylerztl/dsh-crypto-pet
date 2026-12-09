@@ -40,7 +40,6 @@ function fixture(initial: { display: string; trayEnabled?: boolean }): {
   const paths: ConfigPaths = {
     defaultFile: join(dir, 'default.jsonc'),
     userFile: join(dir, 'main-config.jsonc'),
-    petDir: join(dir, 'pet'),
   };
   writeFileSync(paths.defaultFile, JSON.stringify(baseConfig(initial.display, initial.trayEnabled)));
   return {

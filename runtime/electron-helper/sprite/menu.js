@@ -8,7 +8,7 @@
 'use strict';
 
 // 菜单首项文案随宿主形态变：桌面应用唤起主窗口，独立模式打开本机 AI 设置页，web 宿主打开站点。
-const OPEN_LABEL = { desktop: '打开软件', standalone: '打开 AI 设置', web: '打开网站' };
+const OPEN_LABEL = { desktop: '打开网站', web: '打开网站' };
 
 /** 睡觉拒绝台词的气泡时长（ms）：比默认 10s 略短，它只是「被打扰了」的一句回绝。 */
 const SLEEP_REFUSE_BUBBLE_MS = 8000;
@@ -20,53 +20,19 @@ Object.assign(PetSprite.prototype, {
     e.preventDefault();
     this.stopThrow(); // 菜单弹出前停住飞行中的宠物
     this.stopMove(); // 菜单悬停期间宠物不漫游
-    // 桌面专属工具根项 + 共享菜单树（动作 → 分类 → 具体动画）。碎碎念/对话无条件显示：手动触发
-    // 不受 whisperEnabled 限制（该字段只影响自动轮询）。首项文案与去向随宿主形态变，见 OPEN_LABEL。
-    // 顺序：打开软件 / 碎碎念 / 对话 / 告警 / 配图 / 睡觉 → 动作树 → 显示位置 / 重载配置 / 回到初始位置。
+    // 右键菜单只留两项：打开网站 + 回到初始位置；其余功能都搬到网页「加密宠物」页。
     const tools = [
       {
         label: OPEN_LABEL[OPEN_TARGET],
         action: 'open-site',
         hint: OPEN_SHORTCUT_HINT,
       },
-      // 「查看余额」无条件显示：关了 balanceEnabled 的宠物也能点，手动请求不受开关限制，点了一定给答复。
-      // 「查询天气」与余额同一类：宿主强制刷新并写 sections.env，气泡由 /state 驱动。
-      // 「待办事项」是待办面板的唯一入口（单击宠物不再弹面板），排在余额之后。
-      { label: S.MENU_LABELS.whisper, action: 'whisper' },
-      { label: S.MENU_LABELS.chat, action: 'chat', hint: S.CHAT_HOTKEY_HINT },
-      { label: S.MENU_LABELS.alerts, action: 'alerts' },
     ];
-    // 「配图」：与浏览器端同一份分支（纳入对话的配图 / 其他），点一张就用它说一句；没有可用图时
-    // 返回 null，整项不出现。数据来自拍平层吹入的条目级字段（this.pet.memes / chatImageEnabled /
-    // chatImageLimit），与网页端同一个 flattenConfigPets；缩略图走 BASE 的 /pic/memes 绝对地址
-    // （桌面窗口是 file://，相对路径取不到图）。
-    const memeBranch = S.buildMemeBranch(this.pet, (name) => S.memeThumbUrl(BASE, this.pet.assetRoot, name));
-    if (memeBranch) tools.push(memeBranch);
-    // 睡觉/起来：睡着时这一项是「起来」（点它等于叫醒），醒着时是「睡觉」。两种文案共用一个位置，
-    // 排在「配图」之后、动作树之前（与浏览器端的菜单同一排法）。
-    // 该条目没配 animations.sleep 就整项不出现——与配置注释「不写 = 没有睡觉功能」一致。
-    if (Array.isArray(this.animations.sleep) && this.animations.sleep.length > 0) {
-      if (this.sleeping) tools.push({ label: '起来', action: 'wake', hint: S.SLEEP_HOTKEY_HINT });
-      else tools.push({ label: '睡觉', action: 'sleep', hint: S.SLEEP_HOTKEY_HINT });
-    }
-    // 动作树之后是维护类：显示位置 → 重载配置 → 回到初始位置。
-    const tail = [
-      // 显示位置（仅网页/仅桌面/两者/都不）：改这只宠物的 display 配置，由宿主重载生效。
-      // 与浏览器端注入同一份子菜单，两端文案与取值不会漂移。不就地开关窗：窗口是进程启动时按
-      // DSH_CRYPTO_PET_PETS 一次性建的，就地增删既改不了磁盘配置也改不了窗口数量。
-      S.displayMenuBranch(),
-      // 重载配置：请宿主重启桌面 Helper，全部窗口按最新配置重建。维护动作，排在回到初始位置之前。
-      { label: S.MENU_LABELS.reload, action: 'reload' },
-      { label: S.MENU_LABELS.home, action: 'home' },
-    ];
+    const tail = [{ label: S.MENU_LABELS.home, action: 'home' }];
     // 第三方菜单项统一收在「更多」下：label 唯一的直接平铺，label 重名的按 owner 分子菜单。
     // 放在最后——「更多」不插在工具项与动作之间。
     const more = S.buildMoreBranch(this.menuItems);
-    // 条目级 menu 决定一级显示哪些项、什么顺序；没配（或空数组）时原样返回，默认菜单不变。
-    const tree = S.applyMenuConfig(
-      tools.concat(S.buildMenuTree(this.animations), tail, more ? [more] : []),
-      this.pet.menu,
-    );
+    const tree = tools.concat(tail, more ? [more] : []);
     if (!tree.length) return;
     this.menuOpen = true;
     this.setInteractive(true); // 菜单是窗口内 DOM：悬停期间整窗保持可交互，关闭后恢复命中区穿透
@@ -114,40 +80,20 @@ Object.assign(PetSprite.prototype, {
       return;
     }
     if (leaf.action === 'open-site') {
-      // 桌面形态叫回宿主主窗口（经协议，协议名来自配置）；其余形态交给系统默认浏览器打开已鉴权地址。
-      if (S.chooseOpenAction(OPEN_TARGET) === 'reveal') {
-        if (window.petBridge) window.petBridge.focusDshHost(config.revealScheme);
-      } else if (window.petBridge) window.petBridge.openDshSite(ORIGIN);
-      return;
-    }
-    if (leaf.action === 'sleep' || leaf.action === 'wake') {
-      // 只发请求，画面等 sleep 叶子回来才动：三段名与时机都由宿主/渲染端状态机决定（见 setSleep）
-      this.postSleepAction(leaf.action);
-      return;
-    }
-    if (leaf.action === 'whisper') {
-      // leaf.image 只在「配图」菜单的子项上出现：指定这一句用哪张图，其余入口不带（仍随机抽图）。
-      this.showWhisperFromMenu(leaf.image); // 立即让 host 强制新生成一句并展示（绕过节流；展示路径与周期触发一致）
-      return;
-    }
-    if (leaf.action === 'chat') {
-      this.showChatFromMenu(); // 打开对话弹窗（记忆经 host /chat 读写，浏览器/桌面同一实例共享）
-      return;
-    }
-    if (leaf.action === 'alerts') {
-      this.showAlertsFromMenu(); // 告警面板（历史 + 点击跳侧栏页）
+      // 「打开网站」= 让网页切到「加密宠物」页，再把宿主主窗口提到前台。
+      // 页面此刻没开着也没关系：信号落在 sections.focusPanel，网页首拉会补跳一次。
+      fetch(BASE + '/focus-panel', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ page: 'dsh-crypto-pet' }),
+      }).catch(() => {
+        /* 信号没送到也仍然尝试提窗口 */
+      });
+      if (window.petBridge) window.petBridge.focusDshHost(config.revealScheme);
       return;
     }
     if (leaf.action === 'home') {
       this.goHome(); // 停漫游/移动，清会话位置，回配置角落
-      return;
-    }
-    if (leaf.action === 'set-display') {
-      this.setPetDisplay(leaf.display); // 改这只宠物的显示位置：写 display 配置，由宿主重载生效
-      return;
-    }
-    if (leaf.action === 'reload') {
-      this.reloadDesktop(); // 请宿主重启桌面 Helper：全部桌面宠物窗口按最新配置重建
       return;
     }
     if (!leaf.anim) return;
@@ -183,24 +129,6 @@ Object.assign(PetSprite.prototype, {
   // 挂着的长轮询那一拍立刻返回并展示（同一展示路径）。数据只有一个出口（S），菜单只负责让它刷新。
   // 不做 balanceEnabled 门控：手动请求不受开关限制，关了余额的宠物被点一次也该看到数据。
   // 带 pet：这次只让被点的那只弹（宿主写进叶子的归属）；surface=desktop = 本窗口就是桌面端。
-  showWhisperFromMenu(image) {
-    // surface 必填：本窗口就是桌面端
-    // 桌面窗口是 file://，语音接口得走 bridge 绝对地址；念不念由 say.voiceTo 决定，
-    // 本端身份在启动时已经 S.setSurface('desktop') 登记过。
-    S.setVoiceBase(BASE);
-    // 图名是配置里的中文键，必须编码（可能含空格与全角字符）
-    const pic = image ? '&image=' + encodeURIComponent(image) : '';
-    S.postAction(WHISPER_URL + '?pet=' + encodeURIComponent(this.pet.id) + '&surface=desktop' + pic)
-      .then((ok) => {
-        if (!ok)
-          console.warn(
-            '[dsh-crypto-pet] 菜单碎碎念：生成动作未成功 pet=' + this.pet.id + (image ? ' image=' + image : ''),
-          );
-      })
-      .catch((e) => {
-        console.warn('[dsh-crypto-pet] 菜单碎碎念异常', e);
-      });
-  },
 
   // 「对话」菜单：最简输入框（shared 组件）——回车发送后弹窗消失，回复用碎碎念同款显示（说话动画 +
   // 气泡 10s），只多一步用户输入。记忆经宿主 /chat 读写，同一实例的浏览器与桌面共享。
@@ -306,37 +234,6 @@ Object.assign(PetSprite.prototype, {
     this.setInteractive(true);
   },
 
-  // 告警面板：窗口内浮层，列出历史；点条目 → 标记已读 + /focus-panel + 提宿主窗口。
-  // 与对话弹窗同一套穿透守卫：面板开着整窗可交互，关掉恢复命中区穿透。
-  showAlertsFromMenu() {
-    if (this.alertsPanel) {
-      this.alertsPanel.refresh();
-      return;
-    }
-    const panel = window.mountAlertsPanel({
-      baseUrl: BASE,
-      onClose: () => this.closeAlerts(),
-      onOpenPage: () => {
-        if (window.petBridge) window.petBridge.focusDshHost(config.revealScheme);
-      },
-    });
-    document.body.appendChild(panel.el);
-    this.alertsPanel = panel;
-    this.alertsOpen = true;
-    this.syncInputBusy();
-    this.setInteractive(true);
-  },
-
-  // 关掉告警面板并恢复穿透（菜单还开着就仍保持可交互）。
-  closeAlerts() {
-    if (!this.alertsPanel) return;
-    this.alertsPanel.dispose();
-    this.alertsPanel = null;
-    this.alertsOpen = false;
-    this.syncInputBusy();
-    if (!this.menuOpen && !this.chatOpen) this.setInteractive(false);
-  },
-
   // 快捷键「按住 M 说话」的两端：按下时若没有弹窗就先开一个，再让它开录；松开只收尾、不关窗，
   // 识别结果落进输入框等用户确认（不自动发送）。
   startHearChat() {
@@ -363,15 +260,10 @@ Object.assign(PetSprite.prototype, {
   // 一次性启动的（loopsStarted），就地重建会漏启新循环或留下旧定时器。
   // 本请求由即将被重启的进程发出，响应可能永远不回（宿主杀进程时回调地址已失效），故不 await、
   // 不重试，失败只记日志——重载本身就是把本进程换掉。
-  reloadDesktop() {
-    fetch(BASE + '/reload', { method: 'POST' }).catch((e) => {
-      console.warn('[dsh-crypto-pet] 重载配置请求失败（宿主不可达？）', e);
-    });
-  },
 
   // 「显示位置」菜单：改这一只宠物的 display，写它自己的配置，再由宿主重载生效。取值直接来自菜单项，
   // 渲染端不做推导（当前状态以配置为准）。不就地开关窗：窗口是进程启动时按 DSH_CRYPTO_PET_PETS 一次性建的。
-  // 与 reloadDesktop 同一处境：选「仅网页/都不」时本进程会在重载中被换掉，故不 await、不重试。
+  // 选「仅网页/都不」时本进程会在重载中被换掉，故不 await、不重试。
   setPetDisplay(display) {
     if (!display) return;
     fetch(BASE + '/pet-display', {

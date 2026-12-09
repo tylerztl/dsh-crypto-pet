@@ -56,9 +56,9 @@ function toLocal(v) {
 // bridge 模式（DSH_CRYPTO_PET_BRIDGE=1）：请求走自定义 scheme 经主进程转宿主管道，绕开 DSH 桌面应用的
 // 浏览器访问闸门（它只放行带令牌的请求，插件自拉进程的裸 HTTP 一律 403）。
 const BRIDGE = params.get('bridge') === '1';
-// 菜单首项去向（主进程按宿主形态注入）：desktop 唤起桌面应用，standalone 打开本机 AI 设置页，web 打开站点。
+// 菜单首项去向（主进程按宿主形态注入）：desktop 唤起桌面应用，web 打开站点。
 const OPEN_TARGET_RAW = params.get('openTarget');
-const OPEN_TARGET = OPEN_TARGET_RAW === 'desktop' || OPEN_TARGET_RAW === 'standalone' ? OPEN_TARGET_RAW : 'web';
+const OPEN_TARGET = OPEN_TARGET_RAW === 'desktop' ? OPEN_TARGET_RAW : 'web';
 // 视口 = 全部显示器工作区的外接矩形，只是坐标系原点与比例换算基准；边界判定一律走 AREAS 的并集
 // （不规则布局下外接矩形含大片不属于任何屏的空洞）。主进程下发的是物理像素，VIEW 是 ÷scale 后的 CSS 系。
 const VIEW_SCREEN = {
@@ -168,7 +168,6 @@ const ORIGIN = new URL(CONFIG.configUrl).origin;
 /** 宿主 /dsh-crypto-pet 前缀：bridge 走自定义 scheme（主进程转发），否则 HTTP 直连宿主 */
 const BASE = BRIDGE ? 'dsh-crypto-pet-bridge://dsh-crypto-pet/dsh-crypto-pet' : ORIGIN + '/dsh-crypto-pet';
 const STATE_URL = BASE + '/state'; // 轮询统一状态 S：前端 1s 轮询的唯一数据源（余额/工作状态/通知/说话）
-const FOCUS_SESSION_URL = BASE + '/focus-session'; // 跳会话动作（POST，写 sections.focusSession；页面据此切过去）
 const WHISPER_URL = BASE + '/whisper';
 // 实况上报（渲染端 → 宿主，内部通道）：第三方用 GET /pose 读宿主存下的这份快照
 const POSE_REPORT_URL = BASE + '/pose/report';

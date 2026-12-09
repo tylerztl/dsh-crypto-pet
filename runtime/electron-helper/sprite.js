@@ -111,10 +111,6 @@ class PetSprite {
       this.chatMount.close();
       this.chatMount = null;
     }
-    if (this.alertsPanel) {
-      this.alertsPanel.dispose();
-      this.alertsPanel = null;
-    }
     this.closeMenu();
     this.stopThrow();
     this.stopDragFollow();

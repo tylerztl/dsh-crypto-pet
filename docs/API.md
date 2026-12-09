@@ -67,7 +67,6 @@ dsh-crypto-pet 的宿主半侧向 DSH 自己的 Web 服务注册了**一条前�
 | `POST /dsh-crypto-pet/throw?pet=`           | **原生抛掷**（需锁）                    |
 | `POST /dsh-crypto-pet/sleep?pet=`           | **让它睡下**（睡着期间拒绝打扰）        |
 | `POST /dsh-crypto-pet/wake?pet=`            | **叫醒**（幂等）                        |
-| `POST /dsh-crypto-pet/focus-session`        | **跳会话**：让页面切到指定会话          |
 | `POST /dsh-crypto-pet/reveal`               | **把 DSH 窗口叫回前台**（**内部通道**） |
 
 ## 五、改配置与重载
@@ -108,11 +107,12 @@ dsh-crypto-pet 的宿主半侧向 DSH 自己的 Web 服务注册了**一条前�
 | 接口                               | 功能                                            |
 | ---------------------------------- | ----------------------------------------------- |
 | `POST /dsh-crypto-pet/notify`      | **投递告警**：写历史、未读 +1、弹气泡与级别动画 |
+| `POST /dsh-crypto-pet/focus-panel` | 桌宠「打开网站」/ 告警跳转：切到「加密宠物」页  |
 | `GET /dsh-crypto-pet/alerts`       | 读告警历史（新到在前，可 `limit`）              |
 | `POST /dsh-crypto-pet/alerts/read` | 标记已读（`all` 或 `ids`）                      |
 | `DELETE /dsh-crypto-pet/alerts`    | 清空全部告警                                    |
 
-告警是第三方插件的通知入口：`source` + `title` 必填，`level` 决定动画档位，`key` 在 60 秒窗口内去重合并，
+告警是第三方插件的通知入口：`source` + `title` 必填，`level` 决定动画档位，`category`（system / market / product）决定通知页分类，`key` 在 60 秒窗口内去重合并，
 `page` 是点击条目要打开的侧栏页 id（如 `dsh-crypto-market`）。投递不占用锁、不受睡觉闸门限制。
 
 ## 九、语音
@@ -134,7 +134,7 @@ dsh-crypto-pet 的宿主半侧向 DSH 自己的 Web 服务注册了**一条前�
 {
   "counter": 1755000000007,   // 整份 S 的版本号 = 最后一次写入的编号（顶层，不是叶子）
   "sections": {               // 全局段：所有端共享一份
-    "workStatus": {…}, "notify": {…}, "config": {…}, "menu": {…}, "focusSession": {…}
+    "config": {…}, "menu": {…}, "focusPanel": {…}, "alerts": {…}
   },
   "pets": {                   // 每只宠物各自一份；键是宠物 id（可含点号，勿切分）
     "main": { "say": {…}, "anim": {…}, "position": {…}, "throw": {…}, "lock": {…}, "sleep": {…} }

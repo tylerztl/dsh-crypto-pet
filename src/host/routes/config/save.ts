@@ -13,6 +13,7 @@ import {
   userConfigUnparsable,
 } from '../../config.ts';
 import { mkdir, writeFile } from 'node:fs/promises';
+import { copyFileSync, existsSync } from 'node:fs';
 import { type RouteResult } from '../../http.ts';
 import type { PetRouteDeps, RouteInput } from '../types.ts';
 import { failResult, invalidJson, methodNotAllowed, okResult } from '../result.ts';
@@ -47,7 +48,7 @@ async function saveUserLayer(deps: PetRouteDeps, input: RouteInput): Promise<Rou
     if (!clean) {
       return failResult(
         'bad-request',
-        'invalid pet config: expected { pets:[{name?,id,size,sizePercent?,display,position:{corner,marginX,marginY}}] }（id 为非空字符串且去除首尾空白后唯一；sizePercent 可选，不小于 1 的数字；display 为 web/desktop/both/none 之一；可选顶层 notificationsEnabled / notifyWhenFocused / whisperImageEnabled / chatImageEnabled / chatAnimationEnabled / nameTooltipEnabled / automationSilent / trayEnabled 布尔；可选宠物布尔 whisperEnabled / workStatusEnabled / fixedEnabled）',
+        'invalid pet config: expected { pets:[{name?,id,size,sizePercent?,display,position:{corner,marginX,marginY}}] }（id 为非空字符串且去除首尾空白后唯一；sizePercent 可选，不小于 1 的数字；display 为 web/desktop/both/none 之一；可选顶层 whisperImageEnabled / chatImageEnabled / chatAnimationEnabled / nameTooltipEnabled / trayEnabled / clickSoundEnabled / confineToScreen 布尔；可选宠物布尔 whisperEnabled / fixedEnabled）',
       );
     }
     // 损坏预检：用户层存在但连 JSONC 都解析不了（真损坏）→ 先不写盘。
@@ -80,8 +81,10 @@ async function saveUserLayer(deps: PetRouteDeps, input: RouteInput): Promise<Rou
  * 不必再自己从包内复制一份（见 ../config 的 syncUserConfigFromDefault）。
  */
 function syncFromDefault(deps: PetRouteDeps): RouteResult {
-  const { configPaths, requestRestart } = deps;
+  const { configPaths, requestRestart, userConfigPath } = deps;
   try {
+    // 覆盖前留一份 .bak：默认配置是不可撤销的整份覆盖，至少让用户能把旧文件找回来。
+    if (existsSync(userConfigPath)) copyFileSync(userConfigPath, userConfigPath + '.bak');
     syncUserConfigFromDefault(configPaths);
   } catch (e) {
     // 默认文件缺失 / 用户目录不可写：显式失败，绝不静默留下半个配置文件

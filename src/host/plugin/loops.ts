@@ -35,7 +35,6 @@ export type LoopsInput = {
   Pick<HostSetup, 'log'> &
   Pick<ChatMemory, 'publishWhisper'> &
   Pick<ChatMemory, 'publishSleepTalk'> &
-  Pick<HostSetup, 'standaloneAiPolicy'> &
   Pick<PetCatalog, 'whisperPeriodSec'> &
   Pick<HostSetup, 'pageVisibility'>;
 
@@ -51,7 +50,6 @@ export function registerLoops(deps: LoopsInput): void {
     publishWhisper,
     publishSleepTalk,
     sleep,
-    standaloneAiPolicy,
     whisperPeriodSec,
   } = deps;
 
@@ -134,14 +132,9 @@ export function registerLoops(deps: LoopsInput): void {
           const found = findPetInstance(cfg, petId);
           if (!found) continue;
           checked += 1;
-          const schedule = automaticWhisperSchedule(
-            standaloneAiPolicy(),
-            pet.whisperEnabled === true,
-            whisperPeriodSec(found.conf),
-          );
+          const schedule = automaticWhisperSchedule(pet.whisperEnabled === true, whisperPeriodSec(found.conf));
           if (!schedule.enabled) {
-            // 两种「没启用」分开记：宠物自己关掉，与独立模式 AI 未就绪，处理方式完全不同
-            skipped.push(petId + ': ' + (pet.whisperEnabled === true ? '独立模式 AI 未就绪' : 'whisperEnabled=false'));
+            skipped.push(petId + ': whisperEnabled=false');
             continue;
           }
           // 配置上不显示的宠物不生成：用户选「都不显示」就是不用了，后台继续调模型纯属白烧额度（#237）。

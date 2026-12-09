@@ -11,13 +11,11 @@ import { readProgress } from './progress.ts';
 import { takeMenuEvents } from './menu-service.ts';
 import { getStateSnapshot } from './state-service.ts';
 import { dicts, makePetConfigSection, NS, petBridge } from './settings.ts';
-import { initNotify } from './notify.ts';
 import { initVisibilityReport } from './visibility-report.ts';
-import { setAlertNavigator } from './alerts/panel.ts';
-import { mountBaifan } from './baifan.ts';
-import { makeBaifanLayer } from './baifan/layer.ts';
+import { setAlertNavigator } from './alerts/nav.ts';
+import { ALERTS_NS, alertsDicts } from './alerts/locales.ts';
+import { ALERTS_PANEL_ID, makeAlertsNavIcon, makeAlertsPage } from './alerts/page.ts';
 import { installCommandFaces, type CommandFace, type CommandUiLike } from './command-faces.ts';
-import { installSectionNavIcon } from './nav-icon.ts';
 import { registerPetChatTab, openPetChatTab } from './chat/register.ts';
 import { PET_CHAT_COMMAND_ID, registerPetChatShortcut } from './chat/shortcut.ts';
 import { dicts as chatDicts, NS as CHAT_NS } from './chat/locales/index.ts';
@@ -43,30 +41,6 @@ export function makeFactory(): (require: (mod: string) => any) => any {
       console.warn('[dsh-crypto-pet] 图标模块不可用：' + (error instanceof Error ? error.message : String(error)));
     }
 
-    // react-dom 也是平台种子模块，仅用于把图标同步渲成 SVG 供 CSS mask 使用。
-    // 取不到就退化成齿轮图标，不影响插件加载。
-    let renderIconSvg: ((icon: ReactNS.ComponentType<PrimitivesNS.IconProps>) => string) | undefined;
-    try {
-      const { createRoot } = require('react-dom/client');
-      const { flushSync } = require('react-dom');
-      renderIconSvg = (icon) => {
-        const holder = document.createElement('div');
-        const root = createRoot(holder);
-        try {
-          // flushSync：root.render 是异步调度，不同步刷一次拿不到 DOM。
-          flushSync(() => root.render(h(icon, { size: 16 })));
-          return holder.innerHTML;
-        } finally {
-          root.unmount();
-        }
-      };
-    } catch (error) {
-      console.warn(
-        '[dsh-crypto-pet] 图标渲染器不可用（react-dom 缺失）：' +
-          (error instanceof Error ? error.message : String(error)),
-      );
-    }
-
     // 宠物 overlay 与设置页各自独立成文件，这里只组装和注册。
     const PetMulti = makePetUI({ h, useState, useEffect, useRef });
 
@@ -81,6 +55,10 @@ export function makeFactory(): (require: (mod: string) => any) => any {
       setAlertNavigator(
         layout && typeof layout.selectPanel === 'function' ? (page: string) => layout.selectPanel(page) : undefined,
       );
+
+      // 告警通知页的文案（独立命名空间）。
+      ctx.effect(() => ctx.locale.register(ALERTS_NS, alertsDicts), 'dsh-crypto-pet: alerts dictionaries');
+      const alertsT = ctx.locale.bind(ALERTS_NS);
 
       // 设置页文案字典。
       ctx.effect(() => ctx.locale.register(NS, dicts), 'dsh-crypto-pet: dictionaries');
@@ -100,30 +78,38 @@ export function makeFactory(): (require: (mod: string) => any) => any {
         progress: readProgress,
       });
 
-      // 内置玩法「吃白饭」：覆盖层注册进 shell.overlay（与桌宠同槽），不自己挂 body——
-      // body 直接子级会命中宿主的 macOS no-drag 规则，还会越级盖住宿主模态框。
-      const BaifanLayer = makeBaifanLayer({ h, useRef, useEffect }, (host) => mountBaifan(ctx, host));
-      ctx.slots.inject('shell.overlay', function* () {
-        yield ctx.slots.register({ name: 'shell.overlay', id: 'baifan', order: 1100 }, BaifanLayer);
-      });
-
-      // 系统通知：host 把通知帧写进 /state 的 sections.notify，统一轮询发现变化后弹 toast。
-      ctx.effect(
-        () =>
-          initNotify({
-            // 惰性取服务：它可能晚于本插件注册；缺失时退化为只把窗口叫回前台。
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any -- DSH 注入服务无静态类型
-            openSession: (sessionId: string) => (ctx as any).get?.('uiWorkspace')?.openSession?.(sessionId),
-            // 通知标题用会话名：会话列表里那一行的 title；空白会话 / 未命名会话取到空串就返回 undefined。
-            sessionTitle: (sessionId: string) => {
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any -- DSH 注入服务无静态类型
-              const row = (ctx as any).get?.('sessions')?.list?.getSnapshot?.()?.byId?.[sessionId];
-              const name = typeof row?.title === 'string' ? row.title.trim() : '';
-              return name || undefined;
+      // 左栏「加密宠物」入口 + 消息通知页：注册进 main（按 id 打开）与 sidebar.panellist。
+      try {
+        const AlertsBase = makeAlertsPage({ h, useState, useEffect, useRef });
+        // 页面内的「设置」分区直接复用设置页组件；对话按钮复用右侧栏标签的打开入口。
+        const PageSettings = makePetConfigSection({ h, useState, useEffect, useRef, useCallback, t });
+        const AlertsPage = (props: { t: (key: string) => string }) =>
+          h(AlertsBase, {
+            ...props,
+            SettingsPanel: (settingsProps: {
+              onReload?: () => Promise<boolean>;
+              onDirtyChange?: (dirty: boolean) => void;
+            }) => h(PageSettings, settingsProps),
+          });
+        const AlertsNavIcon = makeAlertsNavIcon({ h });
+        ctx.slots.inject('main', function* () {
+          yield ctx.slots.register({ name: 'main', key: ALERTS_PANEL_ID, locale: ALERTS_NS }, AlertsPage);
+        });
+        ctx.slots.inject('sidebar.panellist', function* () {
+          yield ctx.slots.register(
+            {
+              name: 'sidebar.panellist',
+              id: ALERTS_PANEL_ID,
+              order: 40,
+              locale: ALERTS_NS,
+              label: () => alertsT('panelTitle'),
             },
-          }),
-        'dsh-crypto-pet: notifications',
-      );
+            AlertsNavIcon,
+          );
+        });
+      } catch (error) {
+        console.error('[dsh-crypto-pet] 消息通知页注册失败（已忽略，不影响桌宠）：', error);
+      }
 
       // 页面可见性回执：宿主据此决定自动碎碎念与梦话要不要停口（页面不可见时不调模型）。
       // 只报「这一页看不看得见」，与窗口焦点、具体是哪只宠物都无关。
@@ -182,31 +168,9 @@ export function makeFactory(): (require: (mod: string) => any) => any {
         );
       }, 'dsh-crypto-pet: command faces');
 
-      // 设置页导航「桌宠配置」的图标：DSH 只给白名单分区配图标，只能在 DOM 层补。
-      // 依据与降级策略见 nav-icon.ts。
-      ctx.effect(() => {
-        const renderIcon = renderIconSvg;
-        const icon = primitives?.IconSlidersTwoOutlineMedium;
-        if (renderIcon === undefined || icon === undefined) {
-          console.warn('[dsh-crypto-pet] 设置页导航图标不可用（那一行仍是齿轮）');
-          return () => {};
-        }
-        return installSectionNavIcon({ label: () => t('nav'), renderSvg: () => renderIcon(icon) });
-      }, 'dsh-crypto-pet: settings nav icon');
-
-      // 宠物 overlay：容器渲染多个 PetCard。
+      // 宠物 overlay：容器渲染多个 PetCard；在「加密宠物」对话页时由页面 CSS 移到对话框上方。
       ctx.slots.inject('shell.overlay', function* () {
         yield ctx.slots.register({ name: 'shell.overlay', id: 'pet', order: 1000 }, () => h(PetMulti, {}));
-      });
-
-      // 设置页「桌宠配置」：大小、位置、模型，保存即时生效。
-      // useRef 供「AI 模型」下拉的浮层定位与外部点击判定使用。
-      const PetConfigSection = makePetConfigSection({ h, useState, useEffect, useRef, useCallback, t }, ctx);
-      ctx.slots.inject('settings.section', function* () {
-        yield ctx.slots.register(
-          { name: 'settings.section', id: 'pet-config', order: 30, label: () => t('nav'), inject: () => ({ t }) },
-          PetConfigSection,
-        );
       });
 
       // 快捷键独立注册：不挂在侧栏注册里——侧栏服务缺失时侧栏没了，快捷键不该跟着没。
