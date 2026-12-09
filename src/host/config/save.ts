@@ -118,6 +118,9 @@ export function saveUserConfig(
   // 没传走透传保留；校验直接复用读取侧的 topFieldValid，读写同一份规则。
   const vwe = o.voiceWhisperEnabled;
   if (vwe !== undefined && !topFieldValid('voiceWhisperEnabled', vwe)) return null;
+  // 消息播报开关（行情/第三方告警）：与上面两个布尔同语义。
+  const vae = o.voiceAlertEnabled;
+  if (vae !== undefined && !topFieldValid('voiceAlertEnabled', vae)) return null;
   // 系统托盘开关（全局，仅桌面模式）：与上面几个全局布尔同语义——传了必须是布尔，没传走透传保留。
   const te = o.trayEnabled;
   if (te !== undefined && typeof te !== 'boolean') return null;
@@ -185,6 +188,7 @@ export function saveUserConfig(
   if (vn !== undefined) outConfig.voiceName = vn;
   if (vv !== undefined) outConfig.voiceVolume = vv;
   if (vwe !== undefined) outConfig.voiceWhisperEnabled = vwe;
+  if (vae !== undefined) outConfig.voiceAlertEnabled = vae;
   if (sp !== undefined) outConfig.speechProvider = sp;
   if (mem !== undefined) outConfig.memory = cleanMemory(mem as Record<string, unknown>);
   if (te !== undefined) outConfig.trayEnabled = te;
@@ -211,6 +215,7 @@ export function saveUserConfig(
   if (vn !== undefined) bodyOwned.add('voiceName');
   if (vv !== undefined) bodyOwned.add('voiceVolume');
   if (vwe !== undefined) bodyOwned.add('voiceWhisperEnabled');
+  if (vae !== undefined) bodyOwned.add('voiceAlertEnabled');
   if (sp !== undefined) bodyOwned.add('speechProvider');
   if (mem !== undefined) bodyOwned.add('memory');
   if (te !== undefined) bodyOwned.add('trayEnabled');

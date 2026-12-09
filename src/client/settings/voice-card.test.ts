@@ -41,6 +41,7 @@ const DEFAULTS: VoiceCardDefaults = {
   voiceName: 'edge/zh-CN-XiaoxiaoNeural',
   volume: 1,
   whisperEnabled: true,
+  alertEnabled: false,
   speechProvider: 'edge',
 };
 
@@ -53,11 +54,13 @@ function props(over: Partial<VoiceCardProps> = {}): VoiceCardProps {
     volume: 0.5,
     voices: [],
     whisperEnabled: false,
+    alertEnabled: false,
     speechProvider: '',
     onToggle: () => {},
     onVoiceChange: () => {},
     onVolumeChange: () => {},
     onWhisperToggle: () => {},
+    onAlertToggle: () => {},
     speechProviders: [],
     onSpeechProviderChange: () => {},
     defaults: DEFAULTS,

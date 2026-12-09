@@ -133,6 +133,8 @@ export const ja: Record<Key, string> = {
   voiceEnabledHint:
     '右クリックメニューやスラッシュコマンドで発生したひとりごと、およびチャットの返信を読み上げます。チャットパネルのスピーカーボタンは押した1文だけをその場で読み上げます。「声を出すかどうか」だけに影響します：バブル、会話メモリ、システム通知のポップアップは変わりません。音声合成に失敗した場合はログに残すだけで、会話を中断しません。',
   voiceWhisperEnabled: 'ひとりごとの読み上げ',
+  voiceAlertEnabled: 'メッセージ読み上げ',
+  voiceAlertEnabledHint: 'speak:true を要求したメッセージ/外部アラートを読み上げるか。既定はオフ。',
   voiceWhisperEnabledHint:
     '定期的に生成されるひとりごとを読み上げます。デフォルトはオフ——ひとりごとは背景ナレーションなので、デフォルトで声を出すべきではありません。',
   voiceNameLabel: '声質',

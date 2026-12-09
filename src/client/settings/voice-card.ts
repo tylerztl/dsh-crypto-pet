@@ -20,6 +20,7 @@ export interface VoiceCardDefaults {
   readonly voiceName: string;
   readonly volume: number;
   readonly whisperEnabled: boolean;
+  readonly alertEnabled: boolean;
   readonly speechProvider: string;
 }
 
@@ -37,6 +38,8 @@ export interface VoiceCardProps {
   readonly voices: readonly VoiceOption[];
   /** 周期碎碎念要不要念出来。 */
   readonly whisperEnabled: boolean;
+  /** 行情/第三方告警要不要念出来。 */
+  readonly alertEnabled: boolean;
   /** 待办提醒要不要念出来。 */
   /** 工作状态播报要不要念出来。 */
   /** 切换手动播报开关。 */
@@ -47,6 +50,8 @@ export interface VoiceCardProps {
   readonly onVolumeChange: (volume: number) => void;
   /** 切换周期碎碎念的播报。 */
   readonly onWhisperToggle: (value: boolean) => void;
+  /** 切换行情/告警的播报。 */
+  readonly onAlertToggle: (value: boolean) => void;
   /** 当前语音识别实现 id。 */
   readonly speechProvider: string;
   /** 可选识别实现；为空时下拉只显示当前值（列表还没拉回来或拉取失败）。 */
@@ -96,6 +101,7 @@ export function makeVoiceCard(
           children: [
             toggleCell('voiceEnabled', props.enabled, props.busy, props.onToggle),
             toggleCell('voiceWhisperEnabled', props.whisperEnabled, props.busy, props.onWhisperToggle),
+            toggleCell('voiceAlertEnabled', props.alertEnabled, props.busy, props.onAlertToggle),
           ],
         }),
         h('div', {

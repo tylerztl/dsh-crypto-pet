@@ -39,6 +39,8 @@ export interface MainConfigPatch {
   voiceVolume?: number;
   /** 周期碎碎念的语音开关；缺省表示这次响应里没有可信值。 */
   voiceWhisperEnabled?: boolean;
+  /** 行情/告警语音播报开关；缺省表示这次响应里没有可信值。 */
+  voiceAlertEnabled?: boolean;
   /** 待办提醒的语音开关；缺省表示这次响应里没有可信值。 */
   /** 工作状态播报开关；缺省表示这次响应里没有可信值。 */
   /** 语音识别实现 id；缺省表示这次响应里没有可信值。 */
@@ -117,6 +119,7 @@ export function readMainConfig(merged: MergedConfig): MainConfigPatch | null {
   if (typeof main.voiceEnabled === 'boolean') patch.voiceEnabled = main.voiceEnabled;
   if (typeof main.voiceName === 'string') patch.voiceName = main.voiceName;
   if (typeof main.voiceWhisperEnabled === 'boolean') patch.voiceWhisperEnabled = main.voiceWhisperEnabled;
+  if (typeof main.voiceAlertEnabled === 'boolean') patch.voiceAlertEnabled = main.voiceAlertEnabled;
   if (typeof main.speechProvider === 'string') patch.speechProvider = main.speechProvider;
   const memory = readMemory(main.memory);
   if (memory) patch.memory = memory;

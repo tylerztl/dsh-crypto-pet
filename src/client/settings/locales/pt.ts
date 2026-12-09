@@ -135,6 +135,8 @@ export const pt: Record<Key, string> = {
   voiceEnabledHint:
     'Fala os sussurros disparados pelo menu de contexto ou por um comando de barra, e também as respostas da conversa. O botão de alto-falante do painel de conversa fala uma única frase assim que você o aperta. Só decide se sai som: balões, memória da conversa e pop-ups de notificação do sistema não mudam; falha na síntese só gera log e nunca interrompe a conversa.',
   voiceWhisperEnabled: 'Falar sussurros',
+  voiceAlertEnabled: 'Alertas de mensagens',
+  voiceAlertEnabledHint: 'Ler alertas de mensagens/externos que pedem speak:true. Desativado por padrão.',
   voiceWhisperEnabledHint:
     'Fala o sussurro gerado periodicamente. Desligado por padrão — sussurros são narração de fundo e não devem fazer barulho sem pedir.',
   voiceNameLabel: 'Voz',

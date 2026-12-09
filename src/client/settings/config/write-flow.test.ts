@@ -46,6 +46,7 @@ function fields(physics: PhysicsParams = BASE_PHYSICS): SaveFields {
     voiceEnabled: true,
     voiceVolume: 1,
     voiceWhisperEnabled: true,
+    voiceAlertEnabled: false,
     physics,
     whisperModel: { provider: '', model: '' },
     chatModel: { provider: '', model: '' },

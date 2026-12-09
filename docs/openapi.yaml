@@ -3004,6 +3004,9 @@ paths:
                   maximum: 60000
                   default: 10000
                   description: 气泡停留时长（毫秒）
+                speak:
+                  type: boolean
+                  description: 为 true 且设置开启 voiceAlertEnabled 时，按宠物 display 推导播报端并播报；缺省只弹气泡
       responses:
         '200':
           description: |

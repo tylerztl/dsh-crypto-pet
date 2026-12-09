@@ -135,6 +135,8 @@ export const fr: Record<Key, string> = {
   voiceEnabledHint:
     "Lit les murmures déclenchés par le clic droit ou une commande slash, ainsi que les réponses de discussion. Le bouton haut-parleur du panneau de discussion lit une seule réplique dès que vous appuyez. Cela ne décide que du son émis : bulles, mémoire de discussion et pop-ups de notification système restent intacts ; un échec de synthèse est seulement journalisé et n'interrompt jamais la conversation.",
   voiceWhisperEnabled: 'Lire les murmures',
+  voiceAlertEnabled: 'Alertes de messages',
+  voiceAlertEnabledHint: 'Lire les alertes de messages/externes qui demandent speak:true. Désactivé par défaut.',
   voiceWhisperEnabledHint:
     "Lit le murmure généré périodiquement. Désactivé par défaut — les murmures sont une narration de fond et ne doivent pas faire de bruit sans qu'on le demande.",
   voiceNameLabel: 'Voix',

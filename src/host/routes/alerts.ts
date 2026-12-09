@@ -6,6 +6,7 @@
  */
 import { ALERT_CATEGORIES, ALERT_LEVELS, type AlertCategory, type AlertInput, type AlertLevel } from '../alerts.ts';
 import { readAllConfig } from '../config.ts';
+import { pickVoiceSurface } from '../surface.ts';
 import type { RouteResult } from '../http.ts';
 import { failResult, invalidJson, methodNotAllowed, okResult } from './result.ts';
 import type { PetRouteDeps, RouteInput } from './types.ts';
@@ -125,17 +126,28 @@ export async function handleAlertRoutes(deps: PetRouteDeps, input: RouteInput): 
 
     // 气泡：投递到指定宠物（缺省 = 有效列表第一只）。
     const requested = String(url.searchParams.get('pet') ?? '').trim();
-    const petId = requested !== '' ? requested : String(effectivePetList()[0]?.id ?? '');
-    if (petId !== '' && effectivePetList().some((p: Record<string, unknown>) => String(p.id) === petId)) {
+    const pets = effectivePetList();
+    const targetPet =
+      requested !== '' ? pets.find((p: Record<string, unknown>) => String(p.id) === requested) : pets[0];
+    if (targetPet !== undefined) {
+      const petId = String(targetPet.id ?? '');
       const textLine = bodyText === undefined ? title : `${title}：${bodyText}`;
+      const cfg = readAllConfig(configPaths);
+      // speak=true 只是投递方「想播」；还要用户在设置里打开消息播报（voiceAlertEnabled）。
+      // 播报端按宠物自己的 display 推导（桌面优先，与对话同一口径）。
+      const voiceTo =
+        o.speak === true && cfg.main?.voiceAlertEnabled === true
+          ? pickVoiceSurface(String(targetPet.display ?? ''))
+          : null;
       state.writePet(petId, 'say', {
         text: textLine,
         ...(image === undefined ? {} : { url: image }),
         duration,
         anim: false,
+        ...(voiceTo === null ? {} : { voiceTo }),
       });
       // 级别 → 动画：配置 animations.events.alert = [info, warn, critical] 时按档位播。
-      const pool = readAllConfig(configPaths).main?.animations as { events?: { alert?: unknown } } | undefined;
+      const pool = cfg.main?.animations as { events?: { alert?: unknown } } | undefined;
       const slots = Array.isArray(pool?.events?.alert) ? (pool.events.alert as unknown[]) : [];
       const idx = ALERT_LEVELS.indexOf(level);
       const slot = slots[idx];

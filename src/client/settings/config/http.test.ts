@@ -256,6 +256,7 @@ describe('buildSaveBody —— 请求体字段', () => {
       'physics',
       'speechProvider',
       'trayEnabled',
+      'voiceAlertEnabled',
       'voiceEnabled',
       'voiceName',
       'voiceVolume',

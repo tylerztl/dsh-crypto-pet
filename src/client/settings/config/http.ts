@@ -48,6 +48,8 @@ export interface SaveFields {
   voiceVolume: number;
   /** 周期碎碎念要不要念出来。 */
   voiceWhisperEnabled: boolean;
+  /** 行情/告警语音播报开关。 */
+  voiceAlertEnabled: boolean;
   /** 待办提醒要不要念出来。 */
   /** 工作状态播报要不要念出来（任务完成 / 出错 / 等确认时念一句配置台词）。 */
   /** 语音识别实现 id；缺省表示不提交这一项，服务端保留原值。 */
@@ -93,6 +95,7 @@ export function buildSaveBody(fields: SaveFields): Record<string, unknown> {
     voiceName: fields.voiceName,
     voiceVolume: fields.voiceVolume,
     voiceWhisperEnabled: fields.voiceWhisperEnabled,
+    voiceAlertEnabled: fields.voiceAlertEnabled,
     speechProvider: fields.speechProvider,
     memory: fields.memory,
     physics: fields.physics,

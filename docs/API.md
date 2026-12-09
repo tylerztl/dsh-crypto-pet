@@ -113,7 +113,7 @@ dsh-crypto-pet 的宿主半侧向 DSH 自己的 Web 服务注册了**一条前�
 | `DELETE /dsh-crypto-pet/alerts`    | 清空全部告警                                    |
 
 告警是第三方插件的通知入口：`source` + `title` 必填，`level` 决定动画档位，`category`（system / market / product）决定通知页分类，`key` 在 60 秒窗口内去重合并，
-`page` 是点击条目要打开的侧栏页 id（如 `dsh-crypto-market`）。投递不占用锁、不受睡觉闸门限制。
+`page` 是点击条目要打开的侧栏页 id（如 `dsh-crypto-market`）；`speak: true` 只是投递方请求播报；还需设置里开启「消息播报」，宿主才按宠物 `display` 推导播报端并念出这一句，否则只弹气泡。投递不占用锁、不受睡觉闸门限制。
 
 ## 九、语音
 

@@ -135,6 +135,8 @@ export const de: Record<Key, string> = {
   voiceEnabledHint:
     'Spricht Flüstern-Sätze, die über das Kontextmenü oder einen Slash-Befehl ausgelöst werden, sowie Chat-Antworten. Die Lautsprecher-Schaltfläche im Chat-Panel spricht einen einzelnen Satz, sobald Sie sie drücken. Es betrifft nur das Sprechen: Blasen, Chat-Gedächtnis und Systembenachrichtigungs-Popups bleiben unberührt; eine fehlgeschlagene Synthese wird nur protokolliert und unterbricht den Chat nicht.',
   voiceWhisperEnabled: 'Flüstern sprechen',
+  voiceAlertEnabled: 'Nachrichtenalarme',
+  voiceAlertEnabledHint: 'Nachrichten-/Drittanbieter-Alarme mit speak:true vorlesen. Standardmäßig aus.',
   voiceWhisperEnabledHint:
     'Spricht den regelmäßig erzeugten Flüstern-Satz. Standardmäßig aus – Flüstern ist Hintergrundbegleitung und sollte nicht ungefragt Geräusche machen.',
   voiceNameLabel: 'Stimme',

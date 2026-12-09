@@ -136,6 +136,8 @@ export const es: Record<Key, string> = {
   voiceEnabledHint:
     'Locuta los susurros lanzados desde el menú contextual o un comando de barra, y también las respuestas del chat. El botón de altavoz del panel de chat locuta una sola frase en cuanto lo pulsas. Solo afecta a si se produce sonido: los globos, la memoria del chat y las notificaciones emergentes del sistema no cambian; un fallo de síntesis se registra y nunca interrumpe la conversación.',
   voiceWhisperEnabled: 'Locutar susurros',
+  voiceAlertEnabled: 'Alertas de mensajes',
+  voiceAlertEnabledHint: 'Si se leen las alertas de mensajes/externas que piden speak:true. Desactivado por defecto.',
   voiceWhisperEnabledHint:
     'Locuta el susurro generado periódicamente. Desactivado por defecto: los susurros son narración de fondo y no deberían sonar sin pedirlo.',
   voiceNameLabel: 'Voz',

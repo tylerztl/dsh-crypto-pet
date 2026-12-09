@@ -130,6 +130,8 @@ export const zh = {
   voiceEnabledHint:
     '右键菜单、斜杠命令触发的碎碎念，以及对话回复念出来。对话面板的喇叭按钮是单句点播，随时可点。只影响「说不说」：气泡、对话记忆与系统通知弹窗都不受影响；合成失败只留日志，不打断对话。',
   voiceWhisperEnabled: '碎碎念播报',
+  voiceAlertEnabled: '消息播报',
+  voiceAlertEnabledHint: '消息/第三方告警带 speak:true 时是否念出来。默认关闭，避免提醒频繁出声。',
   voiceWhisperEnabledHint: '周期生成的那句碎碎念念出来。默认关闭——碎碎念是背景旁白，不该默认出声。',
   voiceNameLabel: '音色',
   voiceNameHint: '播报时用哪种声音。音色由语音合成实现提供，装了别的实现才会出现更多选项。',

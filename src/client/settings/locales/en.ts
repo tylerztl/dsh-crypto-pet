@@ -133,6 +133,8 @@ export const en: Record<Key, string> = {
   voiceEnabledHint:
     'Speaks whispers triggered from the context menu or a slash command, plus chat replies. The speaker button in the chat panel speaks a single line whenever you press it. It only affects whether sound is produced — bubbles, chat memory and system notification pop-ups are untouched; a failed synthesis is logged and never interrupts the conversation.',
   voiceWhisperEnabled: 'Speak whispers',
+  voiceAlertEnabled: 'Message alerts',
+  voiceAlertEnabledHint: 'Whether message/third-party alerts that request speak:true are spoken. Off by default.',
   voiceWhisperEnabledHint:
     'Speaks the periodically generated whisper. Off by default — whispers are background narration and should not make noise unasked.',
   voiceNameLabel: 'Voice',
