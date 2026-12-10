@@ -2979,9 +2979,13 @@ paths:
                   description: 级别：决定角标颜色与 `animations.events.alert` 的动画档位
                 category:
                   type: string
-                  enum: [system, market, product]
-                  default: system
-                  description: 分类：通知页的三个 Tab（系统通知 / 市场动态 / 产品更新）
+                  pattern: '^[a-z0-9][a-z0-9-]{0,31}$'
+                  default: price
+                  description: 分类 id（小写 kebab-case）；通知页按实际出现的分类动态生成 Tab，旧值 system 兼容为 price
+                categoryDisplay:
+                  type: string
+                  maxLength: 32
+                  description: 分类展示名；缺省用内置分类名或 category id
                 title:
                   type: string
                   description: 标题（≤80 字符）
@@ -2992,6 +2996,9 @@ paths:
                 page:
                   type: string
                   description: 点击跳转的侧栏页 id（小写 kebab-case），如 `dsh-crypto-market`
+                url:
+                  type: string
+                  description: 原文链接（http/https）；点击消息优先打开它
                 image:
                   type: string
                   description: 气泡配图（http/https 完整地址）
@@ -3052,6 +3059,28 @@ paths:
       responses:
         '200':
           description: 删除条数
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, removed, unread]
+                properties:
+                  ok: { type: boolean }
+                  removed: { type: integer }
+                  unread: { type: integer }
+  /dsh-crypto-pet/alerts/{id}:
+    delete:
+      tags: [Alert]
+      operationId: deleteAlert
+      summary: 删除单条告警
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: 删除结果
           content:
             application/json:
               schema:
@@ -4158,10 +4187,12 @@ components:
         id: { type: string }
         source: { type: string }
         level: { type: string, enum: [info, warn, critical] }
-        category: { type: string, enum: [system, market, product], description: '通知页分类；缺省 system' }
+        category: { type: string, description: '分类 id；缺省 price；旧值 system 兼容并归为 price' }
+        categoryDisplay: { type: string, description: '分类展示名；缺省按内置分类名或 id 显示' }
         title: { type: string }
         body: { type: string }
         page: { type: string }
+        url: { type: string, description: '原文链接（http/https）' }
         image: { type: string }
         ts: { type: integer, description: 投递时刻（ms） }
         read: { type: boolean }

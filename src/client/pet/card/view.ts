@@ -6,6 +6,7 @@
  * @module dsh-crypto-pet/src/client/pet/card/view
  */
 import { PET_HIT_STYLE } from '../motion/geometry.ts';
+import { HIT_BOX } from '../../../shared/constants.ts';
 import { TOOLTIP_CLASS } from '../../../shared/tooltip.ts';
 import type { CSSProperties, ReactNode } from 'react';
 import type * as ReactNS from 'react';
@@ -109,8 +110,9 @@ export function makeCardView(rt: { h: typeof jsx }) {
               },
               style: {
                 position: 'absolute',
-                top: '-6px',
-                right: '-6px',
+                // 贴到命中框（实际宠物身体）的右上角，而不是透明画布最外角。
+                top: `calc(${((HIT_BOX.y0 / 360) * 100).toFixed(2)}% - 18px)`,
+                right: `calc(${(((640 - HIT_BOX.x1) / 640) * 100).toFixed(2)}% - 6px)`,
                 minWidth: '18px',
                 height: '18px',
                 padding: '0 5px',

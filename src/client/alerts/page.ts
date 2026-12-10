@@ -1,7 +1,7 @@
 /**
  * 「加密宠物 → 消息通知」侧栏页：告警历史列表（按参考稿布局）+ 左侧导航入口。
  *
- * 数据来自宿主 GET /alerts；分类取告警的 category（旧数据按 system 处理）。
+ * 数据来自宿主 GET /alerts；分类取告警的 category（旧数据按 price 处理）。
  * 页面只读展示与两处置写：全部已读、清空；点条目标记已读并按 page 跳转对应插件页。
  * 颜色全部读 DSH 主题 token，背景跟随当前主题。
  * @module dsh-crypto-pet/src/client/alerts/page
@@ -29,18 +29,18 @@ import type { jsx } from 'react/jsx-runtime';
 /** 侧栏入口 / 主面板共用的 id。 */
 export const ALERTS_PANEL_ID = 'dsh-crypto-pet';
 
-/** 分类。 */
-type Category = 'all' | 'system' | 'market' | 'product';
-
 /** 一行告警（宿主 /alerts 的线上形状）。 */
 interface AlertRow {
   id: string;
   source: string;
   level: 'info' | 'warn' | 'critical';
   category?: string;
+  categoryDisplay?: string;
   title: string;
   body?: string;
   page?: string;
+  url?: string;
+  image?: string;
   ts: number;
   read: boolean;
   count: number;
@@ -71,16 +71,23 @@ function makeEl(h: typeof jsx): El {
   };
 }
 
-/** 分类标签键。 */
-const CATEGORY_LABEL: Record<Exclude<Category, 'all'>, string> = {
-  system: 'tabSystem',
+/** 内置分类的展示文案键；第三方自定义分类用 categoryDisplay，缺省显示 id。 */
+const CATEGORY_LABEL: Readonly<Record<string, string>> = {
+  price: 'tabPrice',
   market: 'tabMarket',
   product: 'tabProduct',
 };
 
-/** 把未知分类收窄到三种之一。 */
-function categoryOf(alert: AlertRow): Exclude<Category, 'all'> {
-  return alert.category === 'market' || alert.category === 'product' ? alert.category : 'system';
+/** 分类 id：第三方可自定义；缺失归到 price。 */
+function categoryOf(alert: AlertRow): string {
+  return typeof alert.category === 'string' && alert.category !== '' ? alert.category : 'price';
+}
+
+/** 分类展示名：优先投递时给的 categoryDisplay，其次内置文案，最后原样 id。 */
+function categoryText(t: Translate, alert: AlertRow): string {
+  if (alert.categoryDisplay !== undefined && alert.categoryDisplay !== '') return alert.categoryDisplay;
+  const key = CATEGORY_LABEL[categoryOf(alert)];
+  return key === undefined ? categoryOf(alert) : t(key);
 }
 
 /** 相对时间：刚刚 / N 分钟前 / N 小时前 / 昨天 HH:MM / M月D日 HH:MM。 */
@@ -103,7 +110,7 @@ function relativeTime(t: Translate, ts: number, now: number): string {
 }
 
 /** 分类图标：铃铛 / 火焰 / 方块。 */
-function CategoryGlyph(el: El, category: Exclude<Category, 'all'>, size = 22): ReactNode {
+function CategoryGlyph(el: El, category: string, size = 22): ReactNode {
   const common = {
     width: size,
     height: size,
@@ -282,32 +289,42 @@ body.dcp-pet-sidebar .dsh-crypto-pet-root[data-corner]{position:fixed;left:var(-
 .dcp-alerts__skeleton{padding:0 12px 12px;display:flex;flex-direction:column;gap:8px}
 .dcp-alerts__skeletonrow{height:64px;border:1px solid var(--dsw-alias-border-l1);border-radius:12px;background:linear-gradient(90deg,var(--dsw-alias-bg-layer-1),var(--dsw-alias-bg-layer-2),var(--dsw-alias-bg-layer-1));background-size:200% 100%;animation:dcp-skeleton 1.2s linear infinite}
 @keyframes dcp-skeleton{from{background-position:200% 0}to{background-position:-200% 0}}
-.dcp-alerts__row{--dcp-cat:var(--dcp-accent);display:flex;gap:12px;align-items:flex-start;margin:0 12px 8px;padding:12px;border:1px solid var(--dsw-alias-border-l1);border-left:3px solid var(--dcp-cat);border-radius:12px;background:transparent;cursor:default;transition:background .15s,box-shadow .15s,transform .15s}
-.dcp-alerts__row[data-category="system"]{--dcp-cat:var(--dsw-alias-state-idle-primary)}
+.dcp-alerts__row{--dcp-cat:var(--dcp-accent);display:flex;gap:12px;align-items:flex-start;margin:0 12px 8px;padding:12px;border:1px solid var(--dsw-alias-border-l1);border-left:3px solid var(--dsw-alias-border-l2);border-radius:12px;background:transparent;cursor:default;transition:background .15s,box-shadow .15s,transform .15s}
+.dcp-alerts__row[data-category="price"]{--dcp-cat:var(--dsw-alias-state-idle-primary)}
 .dcp-alerts__row[data-category="market"]{--dcp-cat:var(--dsw-alias-state-warn-primary)}
 .dcp-alerts__row[data-category="product"]{--dcp-cat:var(--dcp-accent)}
-.dcp-alerts__row.is-unread{background:linear-gradient(90deg,color-mix(in srgb,var(--dcp-cat) 8%,transparent),transparent 70%)}
+.dcp-alerts__row.is-unread{border-left-color:var(--dsw-alias-state-warn-primary);background:transparent}
 .dcp-alerts__row.is-clickable{cursor:pointer}
 .dcp-alerts__row.is-clickable:hover{background:var(--dsw-alias-bg-layer-2);box-shadow:0 6px 16px rgba(0,0,0,.08);transform:translateY(-1px)}
-.dcp-alerts__dot{width:7px;height:7px;border-radius:50%;background:var(--dcp-accent);flex:none;margin-top:12px;visibility:hidden}
-.dcp-alerts__row.is-unread .dcp-alerts__dot{visibility:visible}
-.dcp-alerts__avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;margin-top:1px;background:color-mix(in srgb,var(--dcp-cat) 12%,transparent);color:var(--dcp-cat)}
+.dcp-alerts__avatarwrap{position:relative;flex:none;margin-top:1px}
+.dcp-alerts__avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--dcp-cat) 12%,transparent);color:var(--dcp-cat)}
+.dcp-alerts__delete{position:absolute;inset:0;width:100%;height:100%;border:1px solid var(--dsw-alias-state-error-primary);border-radius:50%;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-state-error-primary);padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .12s,background .12s,color .12s;z-index:2}
+.dcp-alerts__row:hover .dcp-alerts__delete,.dcp-alerts__row:focus-within .dcp-alerts__delete{opacity:1;pointer-events:auto}
+.dcp-alerts__delete:hover{background:var(--dsw-alias-state-error-primary);border-color:var(--dsw-alias-state-error-primary);color:var(--dsw-alias-bg-layer-1)}
+.dcp-alerts__row.is-deleting{animation:dcp-alert-delete .22s ease forwards;pointer-events:none}
+@keyframes dcp-alert-delete{to{opacity:0;transform:translateX(14px) scale(.985)}}
+@media (hover:none){.dcp-alerts__delete{opacity:1;pointer-events:auto}}
 
 
 
 .dcp-alerts__main{min-width:0;flex:1}
-.dcp-alerts__rowtitle{display:flex;align-items:baseline;gap:8px}
+.dcp-alerts__rowtitle{display:flex;align-items:center;gap:8px}
 .dcp-alerts__rowtitle strong{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dcp-alerts__time{margin-left:auto;color:var(--dsw-alias-label-secondary);font-size:11px;white-space:nowrap;flex:none}
 .dcp-alerts__snippet{margin-top:4px;color:var(--dsw-alias-label-secondary);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dcp-alerts__body{margin-top:6px;color:var(--dsw-alias-label-secondary);font-size:12px;white-space:pre-wrap}
-.dcp-alerts__tag{display:inline-flex;align-items:center;margin-top:6px;padding:2px 7px;border-radius:5px;font-size:11px;font-weight:600;background:color-mix(in srgb,var(--dcp-cat) 12%,transparent);color:var(--dcp-cat)}
+.dcp-alerts__tags{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}
+.dcp-alerts__source{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid var(--dsw-alias-border-l2);border-radius:5px;padding:2px 7px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);font-size:11px;font-weight:600;cursor:pointer}
+.dcp-alerts__source:hover{color:var(--dcp-accent);border-color:var(--dcp-accent)}
+.dcp-alerts__tag{display:inline-flex;align-items:center;padding:2px 7px;border-radius:5px;font-size:11px;font-weight:600;background:color-mix(in srgb,var(--dcp-cat) 12%,transparent);color:var(--dcp-cat)}
 
 
 
-.dcp-alerts__chev{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border:0;border-radius:7px;background:transparent;color:var(--dsw-alias-label-secondary);margin-top:4px;flex:none;cursor:pointer;transition:background .15s,color .15s,transform .15s}
-.dcp-alerts__chev:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
-.dcp-alerts__chev.is-open{transform:rotate(90deg)}
+.dcp-alerts__speak{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);margin:0;flex:none;cursor:pointer;transition:background .15s,color .15s}
+.dcp-alerts__speak:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2);color:var(--dcp-accent)}
+.dcp-alerts__speak:disabled{opacity:.4;cursor:default}
+.dcp-alerts__speak.is-speaking{color:var(--dcp-accent);animation:dcp-speak-pulse .9s ease-in-out infinite}
+@keyframes dcp-speak-pulse{50%{opacity:.45}}
 .dcp-alerts__link{margin-top:6px;border:0;background:transparent;color:var(--dcp-accent);font-size:12px;padding:0;cursor:pointer;text-align:left}
 .dcp-alerts__empty{padding:48px 16px;text-align:center;color:var(--dsw-alias-label-secondary);font-size:12.5px}
 .dcp-alerts__empty strong{display:block;color:var(--dsw-alias-label-primary);font-size:13.5px;margin-bottom:5px}
@@ -336,6 +353,8 @@ export function makeAlertsPage(rt: AlertPageRt) {
 
   return function AlertsPage(props: {
     t: Translate;
+    /** 侧栏标题解析：按页 id 取 DSH 注册的插件标题，拿不到时回退 source。 */
+    panelTitle?: (page: string) => string | undefined;
     SettingsPanel?: (settingsProps: {
       onReload?: () => Promise<boolean>;
       onDirtyChange?: (dirty: boolean) => void;
@@ -344,11 +363,14 @@ export function makeAlertsPage(rt: AlertPageRt) {
     const t = props.t;
     const [items, setItems] = useState<AlertRow[] | null>(null);
     const [failed, setFailed] = useState(false);
-    const [tab, setTab] = useState<Category>('all');
+    const [tab, setTab] = useState('all');
     const [unreadOnly, setUnreadOnly] = useState(false);
     const [now, setNow] = useState(Date.now());
     const [confirmClear, setConfirmClear] = useState(false);
     const [expanded, setExpanded] = useState<string | null>(null);
+    const [deleting, setDeleting] = useState<string | null>(null);
+    const [speakingId, setSpeakingId] = useState<string | null>(null);
+    const [speakError, setSpeakError] = useState('');
     const [pet, setPet] = useState<Pet | null>(null);
     const [asleep, setAsleep] = useState(false);
     const [interactTab, setInteractTab] = useState<'meme' | 'anim'>('meme');
@@ -485,16 +507,29 @@ export function makeAlertsPage(rt: AlertPageRt) {
     }, [view, pet]);
 
     const all = items ?? [];
-    const counts = {
-      all: all.length,
-      system: all.filter((a) => categoryOf(a) === 'system').length,
-      market: all.filter((a) => categoryOf(a) === 'market').length,
-      product: all.filter((a) => categoryOf(a) === 'product').length,
-    };
+    // 分类只来自实际消息：没有消息时 tabs 只有「全部」。
+    const categoryLabels = new Map<string, string>();
+    for (const alert of all) {
+      const id = categoryOf(alert);
+      if (!categoryLabels.has(id)) categoryLabels.set(id, categoryText(t, alert));
+    }
+    const tabs: Array<{ id: string; label: string }> = [
+      { id: 'all', label: t('tabAll') },
+      ...[...categoryLabels].map(([id, label]) => ({ id, label })),
+    ];
+    const counts: Record<string, number> = { all: all.length };
+    for (const id of categoryLabels.keys()) {
+      counts[id] = all.filter((alert) => categoryOf(alert) === id).length;
+    }
     const visible = (tab === 'all' ? all : all.filter((a) => categoryOf(a) === tab)).filter(
       (a) => !unreadOnly || !a.read,
     );
     const unread = all.filter((a) => !a.read).length;
+
+    // 当前分类的消息被清空/删完后，回到「全部」。
+    useEffect(() => {
+      if (tab !== 'all' && !categoryLabels.has(tab)) setTab('all');
+    }, [tab, items]);
 
     const markAll = () => {
       setItems((prev) => (prev ?? []).map((a) => ({ ...a, read: true })));
@@ -520,6 +555,10 @@ export function makeAlertsPage(rt: AlertPageRt) {
           body: JSON.stringify({ ids: [alert.id] }),
         }).catch(() => undefined);
       }
+      if (typeof alert.url === 'string' && alert.url !== '') {
+        window.open(alert.url, '_blank', 'noopener,noreferrer');
+        return;
+      }
       if (typeof alert.page === 'string' && alert.page !== '') {
         navigateToPanel(alert.page);
         return;
@@ -527,7 +566,51 @@ export function makeAlertsPage(rt: AlertPageRt) {
       setExpanded((prev) => (prev === alert.id ? null : alert.id));
     };
 
+    const deleteRow = (alert: AlertRow): void => {
+      if (deleting !== null) return;
+      const previous = items;
+      // 先播 220ms 的退场动画，再从列表移除；失败则整条恢复。
+      setDeleting(alert.id);
+      window.setTimeout(() => {
+        setItems((prev) => (prev ?? []).filter((a) => a.id !== alert.id));
+        setExpanded((prev) => (prev === alert.id ? null : prev));
+        setDeleting(null);
+        void fetch(ROUTE_PATH + '/alerts/' + encodeURIComponent(alert.id), { method: 'DELETE' })
+          .then((res) => {
+            if (!res.ok) setItems(previous);
+          })
+          .catch(() => setItems(previous));
+      }, 220);
+    };
+
     const petId = pet?.id ?? '';
+    const speakAlert = async (alert: AlertRow): Promise<void> => {
+      if (speakingId !== null || petId === '') return;
+      setSpeakingId(alert.id);
+      setSpeakError('');
+      const text = [alert.title, alert.body].filter((part): part is string => !!part).join('：');
+      // /broadcast 的 speak 只在 surface 指定到具体一端时才写 voiceTo；any/both 会被消费端忽略。
+      const surface = pet?.display === 'desktop' || pet?.display === 'both' ? 'desktop' : 'web';
+      try {
+        const res = await fetch(ROUTE_PATH + '/broadcast?pet=' + encodeURIComponent(petId) + '&surface=' + surface, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            text,
+            ...(alert.image === undefined ? {} : { url: alert.image }),
+            duration: 12000,
+            anim: false,
+            speak: true,
+          }),
+        });
+        const body = (await res.json().catch(() => null)) as { ok?: boolean; message?: string } | null;
+        if (!res.ok || body?.ok === false) setSpeakError(body?.message ?? t('speakFailed'));
+      } catch {
+        setSpeakError(t('speakFailed'));
+      } finally {
+        setSpeakingId(null);
+      }
+    };
     const canSend = chatText.trim() !== '' || chatAttachment !== null;
     const fire = (path: string) => {
       void fetch(ROUTE_PATH + path, { method: 'POST' }).catch(() => undefined);
@@ -670,17 +753,11 @@ export function makeAlertsPage(rt: AlertPageRt) {
         ].filter((g) => g.actions.length > 0)
       : [];
     const canSleep = (pet?.animations?.sleep ?? []).length > 0;
-    const tabs: Array<{ id: Category; label: string }> = [
-      { id: 'all', label: t('tabAll') },
-      { id: 'system', label: t('tabSystem') },
-      { id: 'market', label: t('tabMarket') },
-      { id: 'product', label: t('tabProduct') },
-    ];
-
     let lastGroup = '';
     const rows = visible.flatMap((alert) => {
       const category = categoryOf(alert);
       const isOpen = expanded === alert.id;
+      const sourceLabel = props.panelTitle?.(alert.page ?? alert.source) ?? alert.source;
       const day = new Date(alert.ts);
       const groupKey = day.toDateString();
       const today = new Date();
@@ -701,12 +778,49 @@ export function makeAlertsPage(rt: AlertPageRt) {
           'div',
           {
             key: alert.id,
-            className: 'dcp-alerts__row is-clickable' + (alert.read ? '' : ' is-unread'),
+            className:
+              'dcp-alerts__row is-clickable' +
+              (alert.read ? '' : ' is-unread') +
+              (deleting === alert.id ? ' is-deleting' : ''),
             'data-category': category,
             onClick: () => openRow(alert),
           },
-          el('span', { className: 'dcp-alerts__dot', 'aria-hidden': 'true' }),
-          el('span', { className: 'dcp-alerts__avatar', 'data-category': category }, CategoryGlyph(el, category, 18)),
+          el(
+            'span',
+            { className: 'dcp-alerts__avatarwrap' },
+            el('span', { className: 'dcp-alerts__avatar', 'data-category': category }, CategoryGlyph(el, category, 18)),
+            el(
+              'button',
+              {
+                type: 'button',
+                className: 'dcp-alerts__delete',
+                title: t('delete'),
+                'aria-label': t('delete'),
+                onClick: (event: MouseEvent) => {
+                  event.stopPropagation();
+                  deleteRow(alert);
+                },
+              },
+              el(
+                'svg',
+                {
+                  width: 17,
+                  height: 17,
+                  viewBox: '0 0 24 24',
+                  fill: 'none',
+                  stroke: 'currentColor',
+                  'stroke-width': 2,
+                  'stroke-linecap': 'round',
+                  'stroke-linejoin': 'round',
+                  'aria-hidden': 'true',
+                },
+                el('path', { d: 'M4 7h16' }),
+                el('path', { d: 'M9 7V5h6v2' }),
+                el('path', { d: 'M7 7l1 13h8l1-13' }),
+                el('path', { d: 'M10 11v5M14 11v5' }),
+              ),
+            ),
+          ),
           el(
             'div',
             { className: 'dcp-alerts__main' },
@@ -715,6 +829,38 @@ export function makeAlertsPage(rt: AlertPageRt) {
               { className: 'dcp-alerts__rowtitle' },
               el('strong', null, alert.title + (alert.count > 1 ? ` ×${alert.count}` : '')),
               el('span', { className: 'dcp-alerts__time' }, relativeTime(t, alert.ts, now)),
+              el(
+                'button',
+                {
+                  type: 'button',
+                  className: 'dcp-alerts__speak' + (speakingId === alert.id ? ' is-speaking' : ''),
+                  title: t('speakAlert'),
+                  'aria-label': t('speakAlert'),
+                  'aria-busy': speakingId === alert.id,
+                  disabled: speakingId !== null || petId === '' || pet?.display === 'none',
+                  onClick: (event: MouseEvent) => {
+                    event.stopPropagation();
+                    void speakAlert(alert);
+                  },
+                },
+                el(
+                  'svg',
+                  {
+                    width: 16,
+                    height: 16,
+                    viewBox: '0 0 24 24',
+                    fill: 'none',
+                    stroke: 'currentColor',
+                    'stroke-width': 2,
+                    'stroke-linecap': 'round',
+                    'stroke-linejoin': 'round',
+                    'aria-hidden': 'true',
+                  },
+                  el('path', { d: 'M11 5 6 9H3v6h3l5 4V5Z' }),
+                  el('path', { d: 'M15 9a4 4 0 0 1 0 6' }),
+                  el('path', { d: 'M18 6a8 8 0 0 1 0 12' }),
+                ),
+              ),
             ),
             alert.body
               ? el('div', { className: 'dcp-alerts__snippet' }, isOpen || alert.page ? alert.body : alert.body)
@@ -734,34 +880,24 @@ export function makeAlertsPage(rt: AlertPageRt) {
                   t('openSource'),
                 )
               : null,
-            el('span', { className: 'dcp-alerts__tag', 'data-category': category }, t(CATEGORY_LABEL[category])),
-          ),
-          el(
-            'button',
-            {
-              type: 'button',
-              className: 'dcp-alerts__chev' + (isOpen ? ' is-open' : ''),
-              'aria-expanded': isOpen,
-              'aria-label': isOpen ? t('collapse') : t('expand'),
-              onClick: (event: MouseEvent) => {
-                event.stopPropagation();
-                openRow(alert);
-              },
-            },
             el(
-              'svg',
-              {
-                width: 16,
-                height: 16,
-                viewBox: '0 0 24 24',
-                fill: 'none',
-                stroke: 'currentColor',
-                'stroke-width': 2,
-                'stroke-linecap': 'round',
-                'stroke-linejoin': 'round',
-                'aria-hidden': 'true',
-              },
-              el('path', { d: 'm9 6 6 6-6 6' }),
+              'div',
+              { className: 'dcp-alerts__tags' },
+              el(
+                'button',
+                {
+                  type: 'button',
+                  className: 'dcp-alerts__source',
+                  title: sourceLabel,
+                  onClick: (event: MouseEvent) => {
+                    event.stopPropagation();
+                    const target = alert.page ?? alert.source;
+                    if (target !== '') navigateToPanel(target);
+                  },
+                },
+                sourceLabel,
+              ),
+              el('span', { className: 'dcp-alerts__tag', 'data-category': category }, categoryText(t, alert)),
             ),
           ),
         ),
@@ -1015,6 +1151,7 @@ export function makeAlertsPage(rt: AlertPageRt) {
           ),
         ),
         failed ? el('div', { className: 'dcp-alerts__error' }, t('loadFailed')) : null,
+        speakError !== '' ? el('div', { className: 'dcp-alerts__error', role: 'alert' }, speakError) : null,
         items === null && !failed
           ? el(
               'div',

@@ -4,7 +4,14 @@
  * 只解析与校验输入、写状态与气泡；展示（角标/面板）归客户端。不主动调模型。
  * @module dsh-crypto-pet/src/host/routes/alerts
  */
-import { ALERT_CATEGORIES, ALERT_LEVELS, type AlertCategory, type AlertInput, type AlertLevel } from '../alerts.ts';
+import {
+  ALERT_LEVELS,
+  CATEGORY_PATTERN,
+  derivedArticleUrl,
+  type AlertCategory,
+  type AlertInput,
+  type AlertLevel,
+} from '../alerts.ts';
 import { readAllConfig } from '../config.ts';
 import { pickVoiceSurface } from '../surface.ts';
 import type { RouteResult } from '../http.ts';
@@ -72,12 +79,17 @@ export async function handleAlertRoutes(deps: PetRouteDeps, input: RouteInput): 
     const source = text(o.source, SOURCE_MAX);
     const title = text(o.title, TITLE_MAX);
     const level = levelOf(o.level);
-    let category: AlertCategory = 'system';
+    let category: AlertCategory = 'price';
     if (o.category !== undefined) {
-      if (typeof o.category !== 'string' || !(ALERT_CATEGORIES as readonly string[]).includes(o.category)) {
-        return failResult('bad-request', `category 必须是 ${ALERT_CATEGORIES.join(' / ')} 之一`);
+      if (typeof o.category !== 'string' || (o.category !== 'system' && !CATEGORY_PATTERN.test(o.category))) {
+        return failResult('bad-request', 'category 必须是小写 kebab-case（≤32 字符）');
       }
-      category = o.category as AlertCategory;
+      // 兼容旧调用方：system 落盘/展示时统一归到 price。
+      category = o.category === 'system' ? 'price' : o.category;
+    }
+    const categoryDisplay = o.categoryDisplay === undefined ? undefined : text(o.categoryDisplay, 32);
+    if (o.categoryDisplay !== undefined && categoryDisplay === null) {
+      return failResult('bad-request', 'categoryDisplay 必须是 ≤32 字符的文本');
     }
     if (source === null) return failResult('bad-request', `source 必填（≤${SOURCE_MAX} 字符、禁控制字符）`);
     if (title === null) return failResult('bad-request', `title 必填（≤${TITLE_MAX} 字符、禁控制字符）`);
@@ -93,6 +105,12 @@ export async function handleAlertRoutes(deps: PetRouteDeps, input: RouteInput): 
       }
       page = p;
     }
+    let articleUrl: string | undefined;
+    if (o.url !== undefined) {
+      const link = httpUrl(o.url);
+      if (link === null) return failResult('bad-request', 'url 必须是 http/https 完整地址');
+      articleUrl = link;
+    }
     let image: string | undefined;
     if (o.image !== undefined) {
       const img = httpUrl(o.image);
@@ -105,6 +123,7 @@ export async function handleAlertRoutes(deps: PetRouteDeps, input: RouteInput): 
       if (k === null) return failResult('bad-request', 'key 必须是 1–64 字符');
       key = k;
     }
+    if (articleUrl === undefined) articleUrl = derivedArticleUrl(source, key);
     const durationRaw = o.duration === undefined ? DEFAULT_DURATION_MS : Number(o.duration);
     if (!Number.isFinite(durationRaw) || durationRaw < 1000 || durationRaw > MAX_DURATION_MS) {
       return failResult('bad-request', `duration 必须是 1000–${MAX_DURATION_MS} 的毫秒数`);
@@ -115,9 +134,11 @@ export async function handleAlertRoutes(deps: PetRouteDeps, input: RouteInput): 
       source,
       level,
       category,
+      ...(categoryDisplay === null || categoryDisplay === undefined ? {} : { categoryDisplay }),
       title,
       ...(bodyText === null || bodyText === undefined ? {} : { body: bodyText }),
       ...(page === undefined ? {} : { page }),
+      ...(articleUrl === undefined ? {} : { url: articleUrl }),
       ...(image === undefined ? {} : { image }),
       ...(key === undefined ? {} : { key }),
     };
@@ -170,6 +191,20 @@ export async function handleAlertRoutes(deps: PetRouteDeps, input: RouteInput): 
       return okResult({ ok: true, removed, unread: 0 });
     }
     return methodNotAllowed();
+  }
+
+  if (rest.startsWith('alerts/') && rest !== 'alerts/read') {
+    if (method !== 'DELETE') return methodNotAllowed();
+    let id: string;
+    try {
+      id = decodeURIComponent(rest.slice('alerts/'.length));
+    } catch {
+      return failResult('bad-request', 'id 编码非法');
+    }
+    if (id === '') return failResult('bad-request', 'id 必填');
+    const removed = alerts.remove(id);
+    state.writeSection('alerts', alerts.snapshot());
+    return okResult({ ok: true, removed: removed ? 1 : 0, unread: alerts.unread() });
   }
 
   if (rest === 'alerts/read') {

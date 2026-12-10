@@ -104,16 +104,17 @@ dsh-crypto-pet 的宿主半侧向 DSH 自己的 Web 服务注册了**一条前�
 
 ## 八、告警（通知）
 
-| 接口                               | 功能                                            |
-| ---------------------------------- | ----------------------------------------------- |
-| `POST /dsh-crypto-pet/notify`      | **投递告警**：写历史、未读 +1、弹气泡与级别动画 |
-| `POST /dsh-crypto-pet/focus-panel` | 桌宠「打开网站」/ 告警跳转：切到「加密宠物」页  |
-| `GET /dsh-crypto-pet/alerts`       | 读告警历史（新到在前，可 `limit`）              |
-| `POST /dsh-crypto-pet/alerts/read` | 标记已读（`all` 或 `ids`）                      |
-| `DELETE /dsh-crypto-pet/alerts`    | 清空全部告警                                    |
+| 接口                                 | 功能                                            |
+| ------------------------------------ | ----------------------------------------------- |
+| `POST /dsh-crypto-pet/notify`        | **投递告警**：写历史、未读 +1、弹气泡与级别动画 |
+| `POST /dsh-crypto-pet/focus-panel`   | 桌宠「打开网站」/ 告警跳转：切到「加密宠物」页  |
+| `GET /dsh-crypto-pet/alerts`         | 读告警历史（新到在前，可 `limit`）              |
+| `POST /dsh-crypto-pet/alerts/read`   | 标记已读（`all` 或 `ids`）                      |
+| `DELETE /dsh-crypto-pet/alerts`      | 清空全部告警                                    |
+| `DELETE /dsh-crypto-pet/alerts/{id}` | 删除单条告警                                    |
 
-告警是第三方插件的通知入口：`source` + `title` 必填，`level` 决定动画档位，`category`（system / market / product）决定通知页分类，`key` 在 60 秒窗口内去重合并，
-`page` 是点击条目要打开的侧栏页 id（如 `dsh-crypto-market`）；`speak: true` 只是投递方请求播报；还需设置里开启「消息播报」，宿主才按宠物 `display` 推导播报端并念出这一句，否则只弹气泡。投递不占用锁、不受睡觉闸门限制。
+告警是第三方插件的通知入口：`source` + `title` 必填，`level` 决定动画档位，`category`（小写 kebab-case，旧值 system 兼容为 price）与 `categoryDisplay`（展示名）决定通知页分类；分类 Tab 按实际消息动态生成，清空后只剩「全部」，`key` 在 60 秒窗口内去重合并，
+`page` 是点击插件标签要打开的侧栏页 id（如 `dsh-crypto-market`）；`url` 是点击消息优先打开的原文链接；`speak: true` 只是投递方请求播报；还需设置里开启「消息播报」，宿主才按宠物 `display` 推导播报端并念出这一句，否则只弹气泡。投递不占用锁、不受睡觉闸门限制。
 
 ## 九、语音
 

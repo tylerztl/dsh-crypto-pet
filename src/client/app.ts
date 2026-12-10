@@ -83,9 +83,24 @@ export function makeFactory(): (require: (mod: string) => any) => any {
         const AlertsBase = makeAlertsPage({ h, useState, useEffect, useRef });
         // 页面内的「设置」分区直接复用设置页组件；对话按钮复用右侧栏标签的打开入口。
         const PageSettings = makePetConfigSection({ h, useState, useEffect, useRef, useCallback, t });
+        // 侧栏标题来自 DSH 的 sidebar.panellist 注册（如 crypto-market → 加密行情）；
+        // 消息里的插件标签优先用它，拿不到才退回 source id。
+        const panelTitle = (page: string): string | undefined => {
+          try {
+            const entry = ctx.slots
+              .entriesOfSlot('sidebar.panellist')
+              .find((item: { options?: { id?: string } }) => item.options?.id === page);
+            const label = entry?.options?.label;
+            if (typeof label === 'function') return label();
+            return typeof label === 'string' ? label : undefined;
+          } catch {
+            return undefined;
+          }
+        };
         const AlertsPage = (props: { t: (key: string) => string }) =>
           h(AlertsBase, {
             ...props,
+            panelTitle,
             SettingsPanel: (settingsProps: {
               onReload?: () => Promise<boolean>;
               onDirtyChange?: (dirty: boolean) => void;

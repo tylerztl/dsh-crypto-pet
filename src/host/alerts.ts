@@ -12,9 +12,16 @@ import { dirname } from 'node:path';
 export const ALERT_LEVELS = ['info', 'warn', 'critical'] as const;
 export type AlertLevel = (typeof ALERT_LEVELS)[number];
 
-/** 告警分类：侧栏通知页的 Tab 与图标按它分组。 */
-export const ALERT_CATEGORIES = ['system', 'market', 'product'] as const;
-export type AlertCategory = (typeof ALERT_CATEGORIES)[number];
+/** 分类 id：第三方自定义，小写 kebab-case；通知页按实际出现的分类动态生成 Tab。 */
+export const CATEGORY_PATTERN = /^[a-z0-9][a-z0-9-]{0,31}$/;
+export type AlertCategory = string;
+
+/** 行情插件的历史提醒都带 `alert:<no>` key：没有显式 url 时按 EQN 原文地址补全。 */
+export function derivedArticleUrl(source: string, key: string | undefined): string | undefined {
+  if (source !== 'dsh-crypto-market' || key === undefined) return undefined;
+  const match = /^alert:(\d+)$/.exec(key);
+  return match === null ? undefined : 'https://eqn.news/monitor/' + match[1];
+}
 
 /** 一条告警。 */
 export interface Alert {
@@ -23,12 +30,16 @@ export interface Alert {
   /** 投递方标识，用于静音与图标（如 dsh-crypto-market）。 */
   source: string;
   level: AlertLevel;
-  /** 分类；缺省 system（旧告警默认归到这里）。 */
+  /** 分类 id（如 price / market / product 或第三方自定义）。 */
   category: AlertCategory;
+  /** 分类展示名；缺省按内置分类名或 id 显示。 */
+  categoryDisplay?: string;
   title: string;
   body?: string;
   /** 点击跳转的侧栏页 id（如 dsh-crypto-market）。 */
   page?: string;
+  /** 原文链接（http/https）。 */
+  url?: string;
   /** 气泡配图（http/https 完整地址）。 */
   image?: string;
   ts: number;
@@ -47,11 +58,15 @@ export interface AlertSnapshot {
 export interface AlertInput {
   source: string;
   level: AlertLevel;
-  /** 分类；缺省 system（旧告警默认归到这里）。 */
+  /** 分类 id（如 price / market / product 或第三方自定义）。 */
   category: AlertCategory;
+  /** 分类展示名；缺省按内置分类名或 id 显示。 */
+  categoryDisplay?: string;
   title: string;
   body?: string;
   page?: string;
+  /** 原文链接（http/https）。 */
+  url?: string;
   image?: string;
   /** 去重键；缺省不去重。 */
   key?: string;
@@ -91,9 +106,23 @@ function load(file: string, log?: AlertStoreOptions['log']): Alert[] {
       })
       .map((a) => ({
         ...a,
-        category: (ALERT_CATEGORIES as readonly string[]).includes(String(a.category))
-          ? a.category
-          : ('system' as AlertCategory),
+        category:
+          String(a.category) === 'system'
+            ? 'price'
+            : typeof a.category === 'string' && CATEGORY_PATTERN.test(a.category)
+              ? a.category
+              : 'price',
+        ...(typeof a.categoryDisplay === 'string' && a.categoryDisplay !== ''
+          ? { categoryDisplay: a.categoryDisplay }
+          : {}),
+        url:
+          a.url ??
+          derivedArticleUrl(
+            String(a.source),
+            typeof (a as Alert & { key?: unknown }).key === 'string'
+              ? String((a as Alert & { key?: unknown }).key)
+              : undefined,
+          ),
       }));
   } catch {
     log?.('warn', '告警文件缺失或损坏，已按空列表启动：' + file);
@@ -150,7 +179,9 @@ export class AlertStore {
         if (input.body !== undefined) hit.body = input.body;
         if (input.level) hit.level = input.level;
         if (input.category) hit.category = input.category;
+        if (input.categoryDisplay !== undefined) hit.categoryDisplay = input.categoryDisplay;
         if (input.page !== undefined) hit.page = input.page;
+        if (input.url !== undefined) hit.url = input.url;
         if (input.image !== undefined) hit.image = input.image;
         this.promote(hit);
         this.persist();
@@ -161,10 +192,12 @@ export class AlertStore {
       id: 'a-' + now.toString(36) + '-' + Math.random().toString(36).slice(2, 8),
       source: input.source,
       level: input.level,
-      category: input.category ?? 'system',
+      category: input.category ?? 'price',
+      ...(input.categoryDisplay === undefined ? {} : { categoryDisplay: input.categoryDisplay }),
       title: input.title,
       ...(input.body === undefined ? {} : { body: input.body }),
       ...(input.page === undefined ? {} : { page: input.page }),
+      ...(input.url === undefined ? {} : { url: input.url }),
       ...(input.image === undefined ? {} : { image: input.image }),
       ts: now,
       read: false,
@@ -188,6 +221,15 @@ export class AlertStore {
   }
 
   /** 清空全部；返回删除条数。 */
+  /** 删除单条；返回是否命中。 */
+  remove(id: string): boolean {
+    const index = this.list.findIndex((alert) => alert.id === id);
+    if (index === -1) return false;
+    this.list.splice(index, 1);
+    this.persist();
+    return true;
+  }
+
   clear(): number {
     const n = this.list.length;
     this.list = [];
