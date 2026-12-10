@@ -144,7 +144,7 @@ export function apply(ctx: any): void {
   const httpRoute = createHttpRoute(deps);
   registerHttpRoute(ctx, httpRoute.handlePetRoute);
 
-  registerLoops({
+  deps.onConfigChanged = registerLoops({
     ctx,
     configPaths,
     lastWhisperAt,

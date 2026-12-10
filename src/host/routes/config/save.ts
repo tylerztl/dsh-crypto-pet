@@ -62,6 +62,8 @@ async function saveUserLayer(deps: PetRouteDeps, input: RouteInput): Promise<Rou
     }
     await mkdir(userRoot, { recursive: true });
     await writeFile(userConfigPath, JSON.stringify(clean, null, 2), 'utf8');
+    // 周期类配置（eventsRefreshSec）保存后立即重排，否则旧定时器要等满 300s 才读新值。
+    deps.onConfigChanged?.();
     // 配置变了，UAPI 那条缓存必须作废：否则改完城市得等 TTL（10 分钟）过期才生效，
     // 而碎碎念与外部脚本不带 fresh，会一直读到旧城市
     void requestRestart(); // display/size 等可能变化：重解析桌面宠物并重启 Helper（异步，不阻塞保存响应）
@@ -89,6 +91,7 @@ function syncFromDefault(deps: PetRouteDeps): RouteResult {
       copyFileSync(userConfigPath, userConfigPath + '.' + stamp + '.bak');
     }
     syncUserConfigFromDefault(configPaths);
+    deps.onConfigChanged?.();
   } catch (e) {
     // 默认文件缺失 / 用户目录不可写：显式失败，绝不静默留下半个配置文件
     return failResult('generate-error', e instanceof Error ? e.message : String(e));

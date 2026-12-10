@@ -1830,8 +1830,8 @@ paths:
           `whisperEnabled`/`workStatusEnabled`/`fixedEnabled`/`display`/`position`，以及顶层
           `notificationsEnabled`/`notifyWhenFocused`/`clickSoundEnabled`/`nameTooltipEnabled`/`whisperImageEnabled`/`chatImageEnabled`/
           `chatAnimationEnabled`/`confineToScreen`/`trayEnabled`/`voiceEnabled`/`voiceName`/`voiceWhisperEnabled`/
-          `voiceTodoEnabled`/`voiceNotifyEnabled`/`physics`/`font`/`whisperModel`/`chatModel`/`chatMemoryRounds`/
-          `chatImageLimit`。
+          `voiceAlertEnabled`/`notifyIntervalSec`/`physics`/`font`/`whisperModel`/`chatModel`/`chatMemoryRounds`/
+          `chatImageLimit`/`eventsRefreshSec`。
           其余字段会沿用磁盘上用户文件里的原值（透传保留），所以设置页保存
           **不会抹掉**你手写的精调配置（`whisperPrompt`/`memes`/`eventsRefreshSec` 等）。
           白名单字段也只在请求体**真的传了**时才算白名单：没传就走透传，不会被抹成默认值。
@@ -4079,6 +4079,18 @@ components:
           description: |
             周期碎碎念要不要念出来（全局默认）。
             设置页「语音播报」卡里的「碎碎念播报」开关写的就是它。缺失默认 `false`。
+        voiceAlertEnabled:
+          type: boolean
+          description: |
+            消息/第三方告警要不要念出来（全局默认）；投递方还需在 `/notify` 带 `speak: true`。
+            设置页「语音播报」卡里的「消息播报」开关写的就是它。缺失默认 `false`。
+        notifyIntervalSec:
+          type: number
+          minimum: 0
+          maximum: 600
+          description: |
+            多条 `/notify` 消息之间的额外等待（秒）：上一条气泡展示完后等待它再显示下一条。
+            设置页「语音播报」卡里的「消息播报间隔」写的就是它。缺失默认 `8`。
         voiceTodoEnabled:
           type: boolean
           description: |

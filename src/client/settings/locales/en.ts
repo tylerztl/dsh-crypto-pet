@@ -135,6 +135,9 @@ export const en: Record<Key, string> = {
   voiceWhisperEnabled: 'Speak whispers',
   voiceAlertEnabled: 'Message alerts',
   voiceAlertEnabledHint: 'Whether message/third-party alerts that request speak:true are spoken. Off by default.',
+  notifyIntervalLabel: 'Message interval',
+  notifyIntervalHint:
+    'Seconds to wait after one message before showing the next when several arrive together. Default 8.',
   voiceWhisperEnabledHint:
     'Speaks the periodically generated whisper. Off by default — whispers are background narration and should not make noise unasked.',
   voiceNameLabel: 'Voice',

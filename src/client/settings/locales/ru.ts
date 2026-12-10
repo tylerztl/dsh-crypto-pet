@@ -138,6 +138,8 @@ export const ru: Record<Key, string> = {
   voiceWhisperEnabled: 'Озвучивать шёпот',
   voiceAlertEnabled: 'Оповещения сообщений',
   voiceAlertEnabledHint: 'Озвучивать оповещения сообщений/внешние с speak:true. По умолчанию выключено.',
+  notifyIntervalLabel: 'Интервал сообщений',
+  notifyIntervalHint: 'Секунды между сообщениями, если их пришло несколько. По умолчанию 8.',
   voiceWhisperEnabledHint:
     'Озвучивает периодически генерируемую фразу шёпота. По умолчанию выключено — шёпот это фоновое повествование, он не должен звучать без запроса.',
   voiceNameLabel: 'Голос',

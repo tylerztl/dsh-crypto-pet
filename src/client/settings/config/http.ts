@@ -50,6 +50,8 @@ export interface SaveFields {
   voiceWhisperEnabled: boolean;
   /** 行情/告警语音播报开关。 */
   voiceAlertEnabled: boolean;
+  /** 多条消息气泡之间的额外等待（秒）；缺省表示不提交。 */
+  notifyIntervalSec?: number;
   /** 待办提醒要不要念出来。 */
   /** 工作状态播报要不要念出来（任务完成 / 出错 / 等确认时念一句配置台词）。 */
   /** 语音识别实现 id；缺省表示不提交这一项，服务端保留原值。 */
@@ -96,6 +98,7 @@ export function buildSaveBody(fields: SaveFields): Record<string, unknown> {
     voiceVolume: fields.voiceVolume,
     voiceWhisperEnabled: fields.voiceWhisperEnabled,
     voiceAlertEnabled: fields.voiceAlertEnabled,
+    ...(fields.notifyIntervalSec === undefined ? {} : { notifyIntervalSec: fields.notifyIntervalSec }),
     speechProvider: fields.speechProvider,
     memory: fields.memory,
     physics: fields.physics,

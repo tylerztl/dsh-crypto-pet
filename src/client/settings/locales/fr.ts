@@ -137,6 +137,8 @@ export const fr: Record<Key, string> = {
   voiceWhisperEnabled: 'Lire les murmures',
   voiceAlertEnabled: 'Alertes de messages',
   voiceAlertEnabledHint: 'Lire les alertes de messages/externes qui demandent speak:true. Désactivé par défaut.',
+  notifyIntervalLabel: 'Intervalle des messages',
+  notifyIntervalHint: 'Secondes à attendre entre deux messages lorsque plusieurs arrivent ensemble. Par défaut 8.',
   voiceWhisperEnabledHint:
     "Lit le murmure généré périodiquement. Désactivé par défaut — les murmures sont une narration de fond et ne doivent pas faire de bruit sans qu'on le demande.",
   voiceNameLabel: 'Voix',

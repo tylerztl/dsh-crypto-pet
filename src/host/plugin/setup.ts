@@ -16,13 +16,15 @@ import {
   registerChatMemoryProvider,
   resolveChatMemoryProvider,
 } from '../chat-memory-provider.ts';
-import { migrateUserConfig, type ConfigPaths } from '../config.ts';
+import { migrateUserConfig, readAllConfig, type ConfigPaths } from '../config.ts';
 import { createFileLogger, isFileLogger, setDefaultLogger, type FileLogger, type LoggerLike } from '../log-file.ts';
 import { MenuRegistry } from '../menu.ts';
 import { PageVisibilityStore } from '../page-visibility.ts';
 import { PACKAGE_MEMES_DIR, PACKAGE_ROOT } from '../paths.ts';
 import { PlaybackStore } from '../playback.ts';
 import { resolveAsset } from '../http.ts';
+import { pickVoiceSurface } from '../surface.ts';
+import { NotifyQueue } from '../notify-queue.ts';
 import { PollStateStore } from '../state.ts';
 
 /** 装配期需要的宿主上下文：只有 logger / effect / provide 三处能力。 */
@@ -63,6 +65,8 @@ export interface HostSetup {
   readonly playback: PlaybackStore;
   /** 页面可见性闸门：由 `POST /page-visible` 写入、周期拍读取；只作用于 `display=web`。 */
   readonly pageVisibility: PageVisibilityStore;
+  /** 多条 /notify 气泡的排队展示器。 */
+  readonly notifyQueue: NotifyQueue;
 }
 
 /**
@@ -159,6 +163,37 @@ export function createHostSetup(ctx: HostSetupContext): HostSetup {
   // 所有写入走 state.writeSection / writePet（统一更新 counter）。
   const state = new PollStateStore();
 
+  // 多条 /notify 同时到达时按顺序出泡；每条之间的额外等待来自 notifyIntervalSec。
+  const notifyQueue = new NotifyQueue({
+    write: (delivery) => {
+      let voiceTo: 'desktop' | 'web' | null = null;
+      try {
+        const cfg = readAllConfig(configPaths);
+        if (delivery.speak && cfg.main?.voiceAlertEnabled === true) voiceTo = pickVoiceSurface(delivery.display);
+      } catch {
+        // 配置暂时读不到时只弹气泡；不因为语音设置拖垮通知展示。
+      }
+      state.writePet(delivery.petId, 'say', {
+        text: delivery.text,
+        ...(delivery.image === undefined ? {} : { url: delivery.image }),
+        duration: delivery.duration,
+        anim: false,
+        ...(voiceTo === null ? {} : { voiceTo }),
+      });
+      if (delivery.anim !== undefined) state.writePet(delivery.petId, 'anim', { name: delivery.anim });
+    },
+    intervalSec: () => {
+      try {
+        const value = readAllConfig(configPaths).main?.notifyIntervalSec;
+        return typeof value === 'number' && Number.isFinite(value) ? value : 8;
+      } catch {
+        return 8;
+      }
+    },
+    log,
+  });
+  ctx.effect(() => () => notifyQueue.dispose(), 'dsh-crypto-pet: notify queue');
+
   // 第三方右键菜单注册表：进程内存态，不落盘，重启即空。
   // 注册表写进 S 的 sections.menu；点击事件不进 S——它是触发不是状态，走 /menu/events 读取即消费。
   const menuRegistry = new MenuRegistry();
@@ -214,5 +249,6 @@ export function createHostSetup(ctx: HostSetupContext): HostSetup {
     menuRegistry,
     playback,
     pageVisibility,
+    notifyQueue,
   };
 }

@@ -135,6 +135,8 @@ export const ja: Record<Key, string> = {
   voiceWhisperEnabled: 'ひとりごとの読み上げ',
   voiceAlertEnabled: 'メッセージ読み上げ',
   voiceAlertEnabledHint: 'speak:true を要求したメッセージ/外部アラートを読み上げるか。既定はオフ。',
+  notifyIntervalLabel: 'メッセージ間隔',
+  notifyIntervalHint: '複数のメッセージが同時に届いた時、前の表示が終わってから次を出すまでの秒数。既定 8 秒。',
   voiceWhisperEnabledHint:
     '定期的に生成されるひとりごとを読み上げます。デフォルトはオフ——ひとりごとは背景ナレーションなので、デフォルトで声を出すべきではありません。',
   voiceNameLabel: '声質',

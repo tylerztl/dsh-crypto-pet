@@ -137,6 +137,8 @@ export const de: Record<Key, string> = {
   voiceWhisperEnabled: 'Flüstern sprechen',
   voiceAlertEnabled: 'Nachrichtenalarme',
   voiceAlertEnabledHint: 'Nachrichten-/Drittanbieter-Alarme mit speak:true vorlesen. Standardmäßig aus.',
+  notifyIntervalLabel: 'Nachrichtenintervall',
+  notifyIntervalHint: 'Sekunden zwischen zwei Nachrichten, wenn mehrere gleichzeitig eintreffen. Standard 8.',
   voiceWhisperEnabledHint:
     'Spricht den regelmäßig erzeugten Flüstern-Satz. Standardmäßig aus – Flüstern ist Hintergrundbegleitung und sollte nicht ungefragt Geräusche machen.',
   voiceNameLabel: 'Stimme',

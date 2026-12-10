@@ -121,6 +121,8 @@ export function saveUserConfig(
   // 消息播报开关（行情/第三方告警）：与上面两个布尔同语义。
   const vae = o.voiceAlertEnabled;
   if (vae !== undefined && !topFieldValid('voiceAlertEnabled', vae)) return null;
+  const nis = o.notifyIntervalSec;
+  if (nis !== undefined && !topFieldValid('notifyIntervalSec', nis)) return null;
   // 系统托盘开关（全局，仅桌面模式）：与上面几个全局布尔同语义——传了必须是布尔，没传走透传保留。
   const te = o.trayEnabled;
   if (te !== undefined && typeof te !== 'boolean') return null;
@@ -134,6 +136,9 @@ export function saveUserConfig(
   // （三个权重都是非负有限数），落盘只留 idle / turn / move 三个数字。
   const aw = o.animationWeights;
   if (aw !== undefined && !topFieldValid('animationWeights', aw)) return null;
+  // eventsRefreshSec：碎碎念 / 梦话周期等事件间隔，整段校验后写入。
+  const ers = o.eventsRefreshSec;
+  if (ers !== undefined && !topFieldValid('eventsRefreshSec', ers)) return null;
   // font（字体种类 / 字号 / 是否随宠物缩放；设置页「外观与字体」区写的就是它）：与 physics
   // 同一套语义——传了就整段校验后进白名单，没传则走下面的透传保留。
   // 校验直接复用读取侧的 fontValid（family 白名单 / size 4~200 / followPet 布尔），读写同一份规则。
@@ -189,11 +194,13 @@ export function saveUserConfig(
   if (vv !== undefined) outConfig.voiceVolume = vv;
   if (vwe !== undefined) outConfig.voiceWhisperEnabled = vwe;
   if (vae !== undefined) outConfig.voiceAlertEnabled = vae;
+  if (nis !== undefined) outConfig.notifyIntervalSec = nis;
   if (sp !== undefined) outConfig.speechProvider = sp;
   if (mem !== undefined) outConfig.memory = cleanMemory(mem as Record<string, unknown>);
   if (te !== undefined) outConfig.trayEnabled = te;
   if (ph !== undefined) outConfig.physics = ph;
   if (aw !== undefined) outConfig.animationWeights = cleanWeights(aw as Record<string, unknown>);
+  if (ers !== undefined) outConfig.eventsRefreshSec = ers;
   if (fo !== undefined) outConfig.font = fo;
   if (wm !== undefined) outConfig.whisperModel = cleanModel(wm as Record<string, unknown>);
   if (cm !== undefined) outConfig.chatModel = cleanModel(cm as Record<string, unknown>);
@@ -216,11 +223,13 @@ export function saveUserConfig(
   if (vv !== undefined) bodyOwned.add('voiceVolume');
   if (vwe !== undefined) bodyOwned.add('voiceWhisperEnabled');
   if (vae !== undefined) bodyOwned.add('voiceAlertEnabled');
+  if (nis !== undefined) bodyOwned.add('notifyIntervalSec');
   if (sp !== undefined) bodyOwned.add('speechProvider');
   if (mem !== undefined) bodyOwned.add('memory');
   if (te !== undefined) bodyOwned.add('trayEnabled');
   if (ph !== undefined) bodyOwned.add('physics');
   if (aw !== undefined) bodyOwned.add('animationWeights');
+  if (ers !== undefined) bodyOwned.add('eventsRefreshSec');
   if (fo !== undefined) bodyOwned.add('font');
   if (wm !== undefined) bodyOwned.add('whisperModel');
   if (cm !== undefined) bodyOwned.add('chatModel');

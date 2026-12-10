@@ -154,27 +154,39 @@ export async function handleAlertRoutes(deps: PetRouteDeps, input: RouteInput): 
       const petId = String(targetPet.id ?? '');
       const textLine = bodyText === undefined ? title : `${title}：${bodyText}`;
       const cfg = readAllConfig(configPaths);
-      // speak=true 只是投递方「想播」；还要用户在设置里打开消息播报（voiceAlertEnabled）。
-      // 播报端按宠物自己的 display 推导（桌面优先，与对话同一口径）。
-      const voiceTo =
-        o.speak === true && cfg.main?.voiceAlertEnabled === true
-          ? pickVoiceSurface(String(targetPet.display ?? ''))
-          : null;
-      state.writePet(petId, 'say', {
-        text: textLine,
-        ...(image === undefined ? {} : { url: image }),
-        duration,
-        anim: false,
-        ...(voiceTo === null ? {} : { voiceTo }),
-      });
       // 级别 → 动画：配置 animations.events.alert = [info, warn, critical] 时按档位播。
       const pool = cfg.main?.animations as { events?: { alert?: unknown } } | undefined;
       const slots = Array.isArray(pool?.events?.alert) ? (pool.events.alert as unknown[]) : [];
       const idx = ALERT_LEVELS.indexOf(level);
       const slot = slots[idx];
-      const name =
+      const anim =
         typeof slot === 'string' ? slot : Array.isArray(slot) ? slot.find((x) => typeof x === 'string') : null;
-      if (typeof name === 'string' && name !== '') state.writePet(petId, 'anim', { name });
+      const delivery = {
+        petId,
+        text: textLine,
+        ...(image === undefined ? {} : { image }),
+        duration,
+        ...(typeof anim === 'string' && anim !== '' ? { anim } : {}),
+        speak: o.speak === true,
+        display: String(targetPet.display ?? ''),
+      };
+      // 同一条告警在 60s 去重窗口内重复投递时只更新历史，不再重放气泡。
+      if (!duplicate) {
+        if (deps.notifyQueue !== undefined) deps.notifyQueue.enqueue(delivery);
+        else {
+          // 路由单测 / 没有装配队列时保留旧的立即展示行为。
+          const voiceTo =
+            delivery.speak && cfg.main?.voiceAlertEnabled === true ? pickVoiceSurface(delivery.display) : null;
+          state.writePet(petId, 'say', {
+            text: textLine,
+            ...(image === undefined ? {} : { url: image }),
+            duration,
+            anim: false,
+            ...(voiceTo === null ? {} : { voiceTo }),
+          });
+          if (delivery.anim !== undefined) state.writePet(petId, 'anim', { name: delivery.anim });
+        }
+      }
     }
     return okResult({ ok: true, id: alert.id, unread: alerts.unread(), duplicate });
   }

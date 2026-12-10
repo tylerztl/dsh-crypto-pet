@@ -219,6 +219,7 @@ export function makePetConfigSection(rt: SettingsRuntime): FunctionComponent<{
     // 另外三类语音开关（周期碎碎念 / 待办提醒 / 工作状态播报）：与语音播报平级，初值 false 是内置默认。
     const [voiceWhisperEnabled, setVoiceWhisperEnabled] = useState(false);
     const [voiceAlertEnabled, setVoiceAlertEnabled] = useState(false);
+    const [notifyInterval, setNotifyInterval] = useState(8);
     // 可选音色：来自宿主 /voice/voices，拉不到就留空——下拉只显示当前值，绝不硬编码音色 id。
     const [voiceOptions, setVoiceOptions] = useState<VoiceOption[]>([]);
     // 语音识别实现：请求没带 provider 时用它；空串表示「还没拿到成品值」，保存时该项不提交。
@@ -273,6 +274,7 @@ export function makePetConfigSection(rt: SettingsRuntime): FunctionComponent<{
         if (patch.voiceVolume !== undefined) setVoiceVolume(patch.voiceVolume);
         if (patch.voiceWhisperEnabled !== undefined) setVoiceWhisperEnabled(patch.voiceWhisperEnabled);
         if (patch.voiceAlertEnabled !== undefined) setVoiceAlertEnabled(patch.voiceAlertEnabled);
+        if (patch.notifyIntervalSec !== undefined) setNotifyInterval(patch.notifyIntervalSec);
         if (patch.speechProvider !== undefined) setSpeechProvider(patch.speechProvider);
         if (patch.memory !== undefined) setMemory(patch.memory);
         if (patch.physics !== undefined) setPhysics(patch.physics);
@@ -442,6 +444,7 @@ export function makePetConfigSection(rt: SettingsRuntime): FunctionComponent<{
       voiceVolume,
       voiceWhisperEnabled,
       voiceAlertEnabled,
+      notifyIntervalSec: notifyInterval,
       // 空串 = 还没加载到成品值：不提交，免得用一个本地猜的识别实现覆盖配置
       ...(speechProvider === '' ? {} : { speechProvider }),
       // 记忆实现与参数整段提交；provider 或地址为空 = 还没加载到成品值，不提交，免得覆盖配置
@@ -454,6 +457,7 @@ export function makePetConfigSection(rt: SettingsRuntime): FunctionComponent<{
       chatImageLimit,
       font,
       animationWeights: weights,
+      eventsRefreshSec,
     });
 
     const write = createWriteFlow({
@@ -550,6 +554,8 @@ export function makePetConfigSection(rt: SettingsRuntime): FunctionComponent<{
           setVoiceName(next.voiceName);
           setVoiceVolume(next.volume);
           setVoiceWhisperEnabled(next.whisperEnabled);
+          setVoiceAlertEnabled(next.alertEnabled);
+          setNotifyInterval(next.notifyInterval);
           setSpeechProvider(next.speechProvider);
         },
         {
@@ -558,6 +564,7 @@ export function makePetConfigSection(rt: SettingsRuntime): FunctionComponent<{
           voiceVolume: next.volume,
           voiceWhisperEnabled: next.whisperEnabled,
           voiceAlertEnabled: next.alertEnabled,
+          notifyIntervalSec: next.notifyInterval,
           speechProvider: next.speechProvider,
         },
       );
@@ -641,6 +648,7 @@ export function makePetConfigSection(rt: SettingsRuntime): FunctionComponent<{
             volume: defaults.voiceVolume ?? voiceVolume,
             whisperEnabled: defaults.voiceWhisperEnabled ?? voiceWhisperEnabled,
             alertEnabled: defaults.voiceAlertEnabled ?? voiceAlertEnabled,
+            notifyInterval: defaults.notifyIntervalSec ?? notifyInterval,
             speechProvider: defaults.speechProvider ?? speechProvider,
           };
     const defaultsModel: ModelCardDefaults | null =
@@ -736,6 +744,8 @@ export function makePetConfigSection(rt: SettingsRuntime): FunctionComponent<{
               onWhisperToggle: setVoiceWhisperEnabled,
               alertEnabled: voiceAlertEnabled,
               onAlertToggle: setVoiceAlertEnabled,
+              notifyInterval,
+              onNotifyIntervalChange: setNotifyInterval,
               defaults: defaultsVoice,
               onReset: resetVoice,
             }),

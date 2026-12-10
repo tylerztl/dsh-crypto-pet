@@ -41,6 +41,7 @@ DSH 设置 → 「桌宠配置」：
 | `animations`           | **动画池**：idle / turn / drag / clicks / moves / categories / events（事件动画）/ sleep（睡觉套，可选）/ impacts（撞击动画，可选）                                                   | 同 `animations` 结构       |
 | `animationWeights`     | 动画链播放权重（idle / turn / move）                                                                                                                                                  | 同 `animationWeights` 结构 |
 | `eventsRefreshSec`     | 事件刷新周期（秒）：`whisper` 碎碎念、`sleepTalk` 梦话                                                                                                                                | 同 `eventsRefreshSec` 结构 |
+| `notifyIntervalSec`    | 多条 `/notify` 消息气泡之间的额外等待（秒，0–600，默认 8）；只影响气泡/播报排队，不影响历史与未读                                                                                     | 秒数                       |
 | `sleepStartTexts`      | **入睡台词**（条目级，随机挑一句；播「开始」时弹气泡）                                                                                                                                | 非空字符串数组             |
 | `sleepEndTexts`        | **醒来台词**（条目级，随机挑一句；播「起来」时弹气泡）                                                                                                                                | 非空字符串数组             |
 | `sleepRefuseTexts`     | **睡着被打扰时的拒绝台词**（条目级，随机挑一句）                                                                                                                                      | 非空字符串数组             |

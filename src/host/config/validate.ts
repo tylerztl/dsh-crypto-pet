@@ -199,6 +199,9 @@ export function topFieldValid(key: string, value: unknown): boolean {
     case 'voiceAlertEnabled':
       // 行情/第三方告警是否允许语音播报（全局布尔）；具体某条还要投递方 speak:true
       return typeof value === 'boolean';
+    case 'notifyIntervalSec':
+      // 多条 /notify 气泡之间的额外等待（秒）：0–600 的有限数字
+      return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 600;
     case 'speechProvider':
       // 识别实现 id；只验形态，存在性由 hear 解析时判——配置校验拿不到运行时注册表
       return typeof value === 'string' && value.trim().length > 0;

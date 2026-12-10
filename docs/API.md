@@ -113,6 +113,8 @@ dsh-crypto-pet 的宿主半侧向 DSH 自己的 Web 服务注册了**一条前�
 | `DELETE /dsh-crypto-pet/alerts`      | 清空全部告警                                    |
 | `DELETE /dsh-crypto-pet/alerts/{id}` | 删除单条告警                                    |
 
+同一只宠物同时收到多条告警时，气泡会按队列逐条展示；每条展示完后按设置里的 `notifyIntervalSec`（默认 8 秒）等待再显示下一条。告警历史与未读角标仍立即更新。
+
 告警是第三方插件的通知入口：`source` + `title` 必填，`level` 决定动画档位，`category`（小写 kebab-case，旧值 system 兼容为 price）与 `categoryDisplay`（展示名）决定通知页分类；分类 Tab 按实际消息动态生成，清空后只剩「全部」，`key` 在 60 秒窗口内去重合并，
 `page` 是点击插件标签要打开的侧栏页 id（如 `dsh-crypto-market`）；`url` 是点击消息优先打开的原文链接；`speak: true` 只是投递方请求播报；还需设置里开启「消息播报」，宿主才按宠物 `display` 推导播报端并念出这一句，否则只弹气泡。投递不占用锁、不受睡觉闸门限制。
 

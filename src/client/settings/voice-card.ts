@@ -13,7 +13,7 @@ import { makeUiKit, numberInputProps } from './ui.ts';
 
 export type { VoiceOption } from './picker/voice-picker.ts';
 
-/** 语音卡的默认值切片：只含本卡控件对应的那七项。 */
+/** 语音卡的默认值切片：只含本卡控件对应的那几项。 */
 export interface VoiceCardDefaults {
   /** 手动播报开关。 */
   readonly enabled: boolean;
@@ -21,6 +21,7 @@ export interface VoiceCardDefaults {
   readonly volume: number;
   readonly whisperEnabled: boolean;
   readonly alertEnabled: boolean;
+  readonly notifyInterval: number;
   readonly speechProvider: string;
 }
 
@@ -40,6 +41,8 @@ export interface VoiceCardProps {
   readonly whisperEnabled: boolean;
   /** 行情/第三方告警要不要念出来。 */
   readonly alertEnabled: boolean;
+  /** 多条消息气泡之间的额外等待（秒）。 */
+  readonly notifyInterval: number;
   /** 待办提醒要不要念出来。 */
   /** 工作状态播报要不要念出来。 */
   /** 切换手动播报开关。 */
@@ -52,6 +55,8 @@ export interface VoiceCardProps {
   readonly onWhisperToggle: (value: boolean) => void;
   /** 切换行情/告警的播报。 */
   readonly onAlertToggle: (value: boolean) => void;
+  /** 调整多条消息之间的间隔。 */
+  readonly onNotifyIntervalChange: (value: number) => void;
   /** 当前语音识别实现 id。 */
   readonly speechProvider: string;
   /** 可选识别实现；为空时下拉只显示当前值（列表还没拉回来或拉取失败）。 */
@@ -133,10 +138,23 @@ export function makeVoiceCard(
             ),
           ],
         }),
-        // 识别实现：一层选择，与上面的播报设置分开一行——它决定「谁来听」，不是「说不说」
+        // 多消息排队间隔 + 识别实现：前者决定气泡节奏，后者决定「谁来听」。
         h('div', {
           className: 'dsh-crypto-pet-cfg__grid2',
           children: [
+            field(
+              t('notifyIntervalLabel'),
+              h(
+                'input',
+                numberInputProps(props.notifyInterval, props.onNotifyIntervalChange, {
+                  step: '1',
+                  min: '0',
+                  max: '600',
+                  disabled: props.busy,
+                }),
+              ),
+              t('notifyIntervalHint'),
+            ),
             field(
               t('speechProviderLabel'),
               h(Select, {

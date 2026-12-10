@@ -138,6 +138,8 @@ export const es: Record<Key, string> = {
   voiceWhisperEnabled: 'Locutar susurros',
   voiceAlertEnabled: 'Alertas de mensajes',
   voiceAlertEnabledHint: 'Si se leen las alertas de mensajes/externas que piden speak:true. Desactivado por defecto.',
+  notifyIntervalLabel: 'Intervalo de mensajes',
+  notifyIntervalHint: 'Segundos de espera entre un mensaje y el siguiente cuando llegan varios. Por defecto 8.',
   voiceWhisperEnabledHint:
     'Locuta el susurro generado periódicamente. Desactivado por defecto: los susurros son narración de fondo y no deberían sonar sin pedirlo.',
   voiceNameLabel: 'Voz',

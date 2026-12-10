@@ -58,6 +58,7 @@ export const GLOBAL_DEFAULT_KEYS = [
   'voiceVolume',
   'voiceWhisperEnabled',
   'voiceAlertEnabled',
+  'notifyIntervalSec',
   'speechProvider',
   'whisperImageEnabled',
   'chatImageEnabled',

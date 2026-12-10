@@ -38,8 +38,8 @@ export type LoopsInput = {
   Pick<PetCatalog, 'whisperPeriodSec'> &
   Pick<HostSetup, 'pageVisibility'>;
 
-/** 注册轮询循环；返回的清理函数由 ctx.effect 收集。 */
-export function registerLoops(deps: LoopsInput): void {
+/** 注册轮询循环；返回「立即重排碎碎念」的触发器（配置保存后调用）。 */
+export function registerLoops(deps: LoopsInput): () => void {
   const {
     ctx,
     configPaths,
@@ -52,6 +52,9 @@ export function registerLoops(deps: LoopsInput): void {
     sleep,
     whisperPeriodSec,
   } = deps;
+
+  /** 配置保存后清掉旧定时器并立刻按新配置重排；由路由层调用。 */
+  let pokeWhisper = (): void => {};
 
   // 页面可见性只会在「读」的时候才发现过期（没人上报就没有事件可挂），所以过期日志挂在读口上：
   // 只记「上一拍还可见、这一拍因过期而不可见」那一次，之后由每拍汇总行带上跳过原因。
@@ -112,6 +115,13 @@ export function registerLoops(deps: LoopsInput): void {
       if (disposed) return;
       timer = setTimeout(() => void tick(), Math.max(1000, sec * 1000));
     }
+    // 配置保存后走到这里：旧周期可能是 300s，不能等它自然到期才读新值。
+    pokeWhisper = (): void => {
+      if (disposed) return;
+      if (timer !== null) clearTimeout(timer);
+      timer = null;
+      void tick();
+    };
     function tick(): void {
       let next = 300;
       try {
@@ -206,6 +216,7 @@ export function registerLoops(deps: LoopsInput): void {
     void tick(); // 启动即生成一次，不等第一个周期
     return () => {
       disposed = true;
+      pokeWhisper = (): void => {};
       if (timer !== null) clearTimeout(timer);
       if (drainTimer !== null) clearTimeout(drainTimer);
     };
@@ -261,6 +272,8 @@ export function registerLoops(deps: LoopsInput): void {
       if (timer !== null) clearTimeout(timer);
     };
   }, 'dsh-crypto-pet: sleep talk poll');
+
+  return () => pokeWhisper();
 }
 
 /**

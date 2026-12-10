@@ -15,6 +15,7 @@ import type { PetImageRef } from '../image-attachment.ts';
 import type { LockStore } from '../lock.ts';
 import type { FileLogger } from '../log-file.ts';
 import type { MenuRegistry } from '../menu.ts';
+import type { NotifyQueue } from '../notify-queue.ts';
 import type { PageVisibilityStore } from '../page-visibility.ts';
 import type { PlaybackStore } from '../playback.ts';
 import type { PoseStore } from '../pose.ts';
@@ -93,6 +94,10 @@ export interface PetRouteDeps {
   readonly lockBlocked: (petId: string, params: URLSearchParams) => RouteResult | null;
   /** 用户主配置路径。 */
   readonly userConfigPath: string;
+  /** 配置保存后重排碎碎念等周期；由宿主装配时注入。 */
+  onConfigChanged?: () => void;
+  /** 多条告警气泡的排队展示器；缺少时按旧行为立即写气泡。 */
+  readonly notifyQueue?: NotifyQueue;
   /** 请求重载桌面 Helper：是否真的重启、如何串行与退避由桌面侧决定（调用方只表达意图）。 */
   readonly requestRestart: () => Promise<void>;
   /** 按 `?pet=` 定位宠物；缺参/未知宠物给出可直接返回的应答。 */

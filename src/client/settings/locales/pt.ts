@@ -137,6 +137,8 @@ export const pt: Record<Key, string> = {
   voiceWhisperEnabled: 'Falar sussurros',
   voiceAlertEnabled: 'Alertas de mensagens',
   voiceAlertEnabledHint: 'Ler alertas de mensagens/externos que pedem speak:true. Desativado por padrão.',
+  notifyIntervalLabel: 'Intervalo de mensagens',
+  notifyIntervalHint: 'Segundos entre uma mensagem e a próxima quando várias chegam juntas. Padrão 8.',
   voiceWhisperEnabledHint:
     'Fala o sussurro gerado periodicamente. Desligado por padrão — sussurros são narração de fundo e não devem fazer barulho sem pedir.',
   voiceNameLabel: 'Voz',

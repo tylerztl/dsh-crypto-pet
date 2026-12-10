@@ -42,6 +42,7 @@ const DEFAULTS: VoiceCardDefaults = {
   volume: 1,
   whisperEnabled: true,
   alertEnabled: false,
+  notifyInterval: 8,
   speechProvider: 'edge',
 };
 
@@ -55,12 +56,14 @@ function props(over: Partial<VoiceCardProps> = {}): VoiceCardProps {
     voices: [],
     whisperEnabled: false,
     alertEnabled: false,
+    notifyInterval: 8,
     speechProvider: '',
     onToggle: () => {},
     onVoiceChange: () => {},
     onVolumeChange: () => {},
     onWhisperToggle: () => {},
     onAlertToggle: () => {},
+    onNotifyIntervalChange: () => {},
     speechProviders: [],
     onSpeechProviderChange: () => {},
     defaults: DEFAULTS,
