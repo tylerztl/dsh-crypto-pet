@@ -8,23 +8,23 @@
 
 ## 安装
 
-装进 DSH 的 profile 后在插件管理页启用，或直接：
+当前版本尚未发布到公共 npm，请先从源码安装：
 
 ```sh
-# dsh web（浏览器）
-dsh plugin --profile web add dsh-crypto-pet
-
-# 桌面应用（Electron 版）
-dsh plugin --profile desktop add dsh-crypto-pet
+git clone https://github.com/tylerztl/dsh-crypto-pet.git
+cd dsh-crypto-pet
+npm install
+npm run build
+dsh plugin --profile web add file:$PWD   # 桌面应用把 web 换成 desktop
 ```
 
-装完**重开 DSH**（`dsh web` 用户则重启 `dsh web`）才生效——运行中的进程持有内存里的旧插件。宠物默认落在界面右上角。
+装完**重开 DSH**（`dsh web` 用户则重启 `dsh web`）才生效——运行中的进程持有内存里的旧插件。桌面端宠物默认落在界面右上角；网页端打开「加密宠物」页时固定在左侧栏底部。
 
-从源码安装、Electron 首次下载与数据目录，见 **[INSTALL.md](https://github.com/tylerztl/dsh-crypto-pet/blob/main/INSTALL.md)**。
+npm 发布后也可直接 `dsh plugin --profile web add dsh-crypto-pet`。完整说明（Electron 首次下载、数据目录与升级）见 **[INSTALL.md](https://github.com/tylerztl/dsh-crypto-pet/blob/main/INSTALL.md)**。
 
 ## 当前状态
 
-本仓库当前版本 **0.1.0**，功能行为与上游基线 **dsh-pet v0.4.13** 一致；差别只在包身份与运行标识（见 [与上游的差异](#与上游的差异)）。后续的加密主题能力在本仓库独立添加。
+本仓库当前版本 **0.1.0**，基于上游 **dsh-pet v0.4.13** 演进；宠物本体与动画沿用上游，包身份、交互、消息页与加密主题能力已在本仓库独立修改（见 [与上游的差异](#与上游的差异)）。
 
 ## 插件功能
 
@@ -38,7 +38,7 @@ dsh plugin --profile desktop add dsh-crypto-pet
 - **语音（说与听）**：对话与手动碎碎念可朗读，音色、音量与总开关可配；按住话筒说一句转成文字。
 - **睡觉**：右键让它睡下，点一下或右键「起来」叫醒；睡着时完全安静，还会按周期说梦话。
 - **右键菜单**：换动画、开聊、回到原位、打开 DSH / 网站、重载配置。
-- **告警通知**：第三方插件通过 `POST /notify` 投递，宠物头顶出现未读角标、按级别播动画并弹气泡；左栏「加密宠物」是唯一的告警与控制 UI——页内分「消息 / 对话 / 设置」三块：消息按分类展示历史、支持全部已读与清空；对话是带宠物 logo 的简洁输入框；设置里是宠物控制与完整配置。右键菜单只保留「打开网站」与「回到初始位置」——「打开网站」会直接切到该页。
+- **告警通知**：第三方插件通过 `POST /notify` 投递，宠物头顶出现未读角标、按级别播动画并弹气泡；左栏「加密宠物」是唯一的告警与控制 UI——页内分「对话 / 消息 / 互动 / 设置」四块：消息按分类展示历史、支持全部已读与清空；对话是带宠物 logo 的简洁输入框；设置里是宠物控制与完整配置。右键菜单只保留「打开网站」与「回到初始位置」——「打开网站」会直接切到该页。
 - **其他**：点击音效、系统托盘与每只宠物的显示位置。
 
 配置（大小 / 位置 / 物理 / 模型 / 人设）见 **[docs/CONFIG.md](https://github.com/tylerztl/dsh-crypto-pet/blob/main/docs/CONFIG.md)**，能力详解见 **[docs/FEATURES.md](https://github.com/tylerztl/dsh-crypto-pet/blob/main/docs/FEATURES.md)**。
